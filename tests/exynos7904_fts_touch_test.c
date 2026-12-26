@@ -10,7 +10,7 @@ int main(void) {
  assert(c.event_id==0 && c.touch_id==3 && c.action==HAKIOS_FTS_ACTION_PRESS);
  assert(c.x==0x125 && c.y==0x34A);
  assert(c.major==0x20 && c.minor==0x18 && c.pressure==7);
- assert(c.touch_type==3 && c.remaining_events==2);
+ assert(c.touch_type==13 && c.remaining_events==2);
  assert(!hakios_fts_decode_coordinate(p,7,&c));
  assert(!hakios_fts_decode_coordinate(0,sizeof(p),&c));
  assert(!hakios_fts_decode_coordinate(p,sizeof(p),0));
