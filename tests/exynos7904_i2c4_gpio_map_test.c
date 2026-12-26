@@ -4,6 +4,13 @@
 
 int main(void)
 {
+    assert(EXYNOS7904_GPA0_CON == 0x11CB0040u);
+    assert(EXYNOS7904_GPA0_DAT == 0x11CB0044u);
+    assert(EXYNOS7904_GPA0_PUD == 0x11CB0048u);
+    assert(EXYNOS7904_GPA0_DRV == 0x11CB004Cu);
+    assert(EXYNOS7904_FTS_IRQ_GPIO_PIN == 0u);
+    assert(EXYNOS7904_FTS_IRQ_GPIO_FUNC == 0xfu);
+    assert(EXYNOS7904_FTS_IRQ_GPIO_PULL == 0u);
     assert(EXYNOS7904_GPP4_CON == 0x139B00A0u);
     assert(EXYNOS7904_GPP4_DAT == 0x139B00A4u);
     assert(EXYNOS7904_GPP4_PUD == 0x139B00A8u);
