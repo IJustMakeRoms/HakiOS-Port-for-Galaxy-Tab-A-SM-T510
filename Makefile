@@ -5,6 +5,7 @@ BUILD_DIR ?= build/host-tests
 TESTS := \
 	exynos7904_gicv2_cpu_access_test \
 	exynos7904_gicv2_dist_probe_test \
+	exynos7904_gicv2_dt_regs_test \
 	exynos7904_gicv2_cpu_test \
 	exynos7904_gicv2_dispatch_test \
 	exynos7904_gicv2_irq_dispatch_test \
