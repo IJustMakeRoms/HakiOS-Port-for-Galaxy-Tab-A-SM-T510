@@ -266,3 +266,43 @@ This is the currently running kernel, not necessarily the exact kernel version/s
 - Still unknown: actual framebuffer pixel channel format, stride, and complete controller state.
 - Still unknown: exact Mali model/driver ABI, exact touchscreen controller variant, and safe UEFI entry/boot protocol.
 - No SM-T510 UEFI firmware or flashable HakiOS image has been created.
+
+
+## Kernel-source display and GPU configuration cross-check
+
+The public `gta3xlwifi-dev/android_kernel_gta3xlwifi` source tree was inspected at commit `18ac31143afefd3225e46410179091c01ce29d0f`. Its `arch/arm64/configs/exynos7885-gta3xlwifi_defconfig` is labelled Linux/arm64 4.4.177, matching the running kernel version reported by the user.
+
+The defconfig contains these relevant settings:
+
+- `CONFIG_MALI_TMIX=y`
+- `CONFIG_MALI_TMIX_R26P0=y`
+- `CONFIG_MALI_MIDGARD=y`
+- `CONFIG_MALI_PLATFORM_THIRDPARTY=y`
+- `CONFIG_MALI_PLATFORM_THIRDPARTY_NAME="exynos"`
+- `CONFIG_EXYNOS_DECON_FB=y`
+- `CONFIG_EXYNOS_DPP=y`
+- `CONFIG_EXYNOS_MIPI_DSIM=y`
+- `CONFIG_EXYNOS_DECON_7885=y`
+- `CONFIG_EXYNOS_SUPPORT_FB_HANDOVER=y`
+- `CONFIG_DPU_20=y`
+
+The source tree's `drivers/video/fbdev/exynos/Makefile` maps `CONFIG_EXYNOS_DECON_7885` to the `dpu_7885/` driver directory. That directory's Kconfig describes a Samsung Exynos 7885 display system containing DPP, DECON, and MIPI support, and its Makefile builds the DECON core, DSI, helper, window-update, and bandwidth/throttling components.
+
+This matches the live runtime evidence: the framebuffer sysfs path is under `14860000.decon_f`, the live platform driver list contains `exynos-decon`, `exynos-dpp`, and `exynos-dsim`, and the bootargs contain `s3cfb.bootloaderfb=0xec000000`, matching the `exynos,dpu_fb_handover` reserved region.
+
+### Important panel-config caveat
+
+The same defconfig selects `CONFIG_EXYNOS_DECON_LCD_HX8279D_GTA3XLLTE=y`. The name references GTA3XLLTE, not GTA3XLWIFI / SM-T510. Do not assume this is the SM-T510 panel driver solely because the defconfig filename contains `gta3xlwifi`. The exact panel binding must be checked against the SM-T510 device-tree overlay and live panel identification before using this setting in any port.
+
+### GPU conclusion
+
+The defconfig selects the vendor Mali Midgard/TMIX R26P0 kernel driver family. Combined with the live `/sys/devices/platform/11500000.mali/misc/mali0` node, this establishes that the tablet kernel source is configured for a Mali Midgard/TMIX R26P0 driver stack. It does not independently identify the precise GPU product name or prove that HakiOS has a compatible GPU driver. HakiOS would need its own supported GPU implementation or a documented compatible path; Linux kernel config symbols cannot simply be copied into HakiOS.
+
+### Source references
+
+- Kernel defconfig: https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/18ac31143afefd3225e46410179091c01ce29d0f/arch/arm64/configs/exynos7885-gta3xlwifi_defconfig
+- DECON directory Makefile: https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/18ac31143afefd3225e46410179091c01ce29d0f/drivers/video/fbdev/exynos/Makefile
+- DPU 7885 Kconfig: https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/18ac31143afefd3225e46410179091c01ce29d0f/drivers/video/fbdev/exynos/dpu_7885/Kconfig
+- DPU 7885 Makefile: https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/18ac31143afefd3225e46410179091c01ce29d0f/drivers/video/fbdev/exynos/dpu_7885/Makefile
+
+This is source-level corroboration, not proof that the running device uses every setting in this exact defconfig. No firmware or boot partition has been modified.
