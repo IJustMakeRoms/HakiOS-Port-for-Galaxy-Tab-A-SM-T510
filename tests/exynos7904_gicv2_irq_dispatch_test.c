@@ -6,8 +6,8 @@ int main(void)
 {
     struct exynos7904_gicv2_irq_ack ack;
 
-    ack = exynos7904_gicv2_decode_iar(0x00001c59u);
-    assert(ack.iar_token == 0x00001c59u);
+    ack = exynos7904_gicv2_decode_iar(0x00000459u);
+    assert(ack.iar_token == 0x00000459u);
     assert(ack.intid == 89u);
     assert(ack.source_cpu == 1u);
     assert(ack.has_acknowledgement);
