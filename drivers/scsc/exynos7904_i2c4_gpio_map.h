@@ -36,11 +36,25 @@
 #define EXYNOS7904_ALIVE_EINT_PIN_COUNT 8u
 #define EXYNOS7904_EINT_BIT(pin) (1u << (uint32_t)(pin))
 static inline int exynos7904_eint_valid_pin(uint32_t pin) { return pin < EXYNOS7904_ALIVE_EINT_PIN_COUNT; }
-static inline uint32_t exynos7904_eint_set_trigger(uint32_t old_value, uint32_t pin, uint32_t trigger) { uint32_t shift = EXYNOS7904_EINT_PIN_SHIFT(pin); return (old_value & ~(0xfu << shift)) | ((trigger & 0xfu) << shift); }
-static inline uint32_t exynos7904_eint_mask_pin(uint32_t old_value, uint32_t pin) { return old_value | EXYNOS7904_EINT_BIT(pin); }
-static inline uint32_t exynos7904_eint_unmask_pin(uint32_t old_value, uint32_t pin) { return old_value & ~EXYNOS7904_EINT_BIT(pin); }
+static inline int exynos7904_eint_set_trigger(uint32_t old_value, uint32_t pin, uint32_t trigger, uint32_t *result) {
+    if (!exynos7904_eint_valid_pin(pin) || result == 0 || trigger > EXYNOS7904_EINT_TRIGGER_BOTH) return 0;
+    uint32_t shift = EXYNOS7904_EINT_PIN_SHIFT(pin);
+    *result = (old_value & ~(0xfu << shift)) | (trigger << shift);
+    return 1;
+}
+static inline int exynos7904_eint_mask_pin(uint32_t old_value, uint32_t pin, uint32_t *result) {
+    if (!exynos7904_eint_valid_pin(pin) || result == 0) return 0;
+    *result = old_value | EXYNOS7904_EINT_BIT(pin); return 1;
+}
+static inline int exynos7904_eint_unmask_pin(uint32_t old_value, uint32_t pin, uint32_t *result) {
+    if (!exynos7904_eint_valid_pin(pin) || result == 0) return 0;
+    *result = old_value & ~EXYNOS7904_EINT_BIT(pin); return 1;
+}
 /* PEND is write-one-to-clear: write this bit directly, never RMW. */
-static inline uint32_t exynos7904_eint_ack_value(uint32_t pin) { return EXYNOS7904_EINT_BIT(pin); }
+static inline int exynos7904_eint_ack_value(uint32_t pin, uint32_t *result) {
+    if (!exynos7904_eint_valid_pin(pin) || result == 0) return 0;
+    *result = EXYNOS7904_EINT_BIT(pin); return 1;
+}
 
 #define EXYNOS7904_FTS_IRQ_GPIO_PULL   0u
 
