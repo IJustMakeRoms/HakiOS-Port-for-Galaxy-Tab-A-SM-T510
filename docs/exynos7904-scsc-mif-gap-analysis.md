@@ -47,7 +47,7 @@ These are useful building blocks, but they do not amount to a complete SCSC MIF 
 | --- | --- | --- |
 | Device-tree resource discovery | HakiOS board data is generated from its own board/SoC description; the inspected board structure has no SCSC WLBT resource group. | Add explicit SCSC resource fields to the board schema and generated table, sourced from the SM-T510's final merged DT. |
 | Two mailbox MMIO windows | Generic MMIO mapping/access exists. | Describe both windows and sizes in board data; validate mappings and bounds before use. |
-| IRQ request and teardown | The inspected driver-facing board headers do not expose a general IRQ registration API for these three device interrupts. | Identify the exact XNU interrupt API already used by HakiOS and build a small, tested wrapper. Do not invent an IRQ API. |
+| IRQ request and teardown | HakiOS has a GICv3 SPI API: `gic_v3_spi_attach()`, `gic_v3_spi_mask()`, `gic_v3_spi_unmask()`, and `gic_v3_spi_detach()`. | Reuse this existing API after confirming the tablet's GIC binding, SPI number translation, trigger type, and controller compatibility. |
 | Shared-memory reservation | `kvtophys()` and cache maintenance exist, but no SCSC-specific reserved-memory allocator/ownership contract was found in the inspected headers. | Establish a fixed, firmware-compatible reserved region and a safe mapping/ownership contract. Do not allocate arbitrary RAM for WLBT. |
 | Secure-world/TZASC handoff | No Exynos SMC/TZASC interface was found in the inspected HakiOS board layer. | Determine whether the boot firmware has already configured access, or whether HakiOS needs a reviewed Exynos secure-monitor call. No secure call should be guessed. |
 | PMU syscon | Generic MMIO exists, but the inspected HakiOS layer has no Samsung syscon/regmap abstraction or Exynos WLBT PMU definitions. | Trace exact PMU registers, ownership, masks, and sequencing from the matching Samsung source and boot firmware before implementing. |
@@ -63,7 +63,7 @@ The kernel source audit identified the base-node resources for `samsung,scsc_wif
 - Named interrupts: `MBOX`, `ALIVE`, `WDOG`.
 - PMU reference: `samsung,syscon-phandle`.
 
-These are source-DTS findings, not verified live mappings. The final merged DTB/DTBO and runtime node status must be checked before they become HakiOS board data. The interrupt numbers in a source DTS must not be copied as raw XNU vectors without understanding the interrupt controller translation.
+These are source-DTS findings, not verified live mappings. The final merged DTB/DTBO and runtime node status must be checked before they become HakiOS board data. HakiOS's GICv3 API attaches SPI INTIDs, not Linux-style DT specifier cells; resolve the interrupt-controller binding and translation before attaching any handler.
 
 ## Proposed implementation boundary
 
@@ -90,7 +90,7 @@ The probe must be opt-in by boot argument and must refuse unknown boards, missin
 | --- | --- |
 | Samsung MIF responsibilities mapped | Source verified |
 | HakiOS MMIO/cache/logging facilities mapped | Header verified |
-| Generic HakiOS IRQ API | Not identified in inspected driver-facing headers |
+| Generic HakiOS IRQ API | GICv3 SPI attach/mask/unmask/detach found in `arch/arm64/kernel/gic_v3_irq.c`; tablet compatibility not verified |
 | SCSC reserved-memory contract in HakiOS | Not implemented |
 | Exynos secure-monitor/TZASC integration | Not implemented |
 | Samsung PMU/syscon integration | Not implemented |
