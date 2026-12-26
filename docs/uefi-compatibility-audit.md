@@ -12,30 +12,33 @@ The board configuration identifies:
 
 This confirms the SoC/platform naming and ARMv8-A target. It does not itself provide a UEFI implementation.
 
-## Audit of the Galaxy M20 UEFI reference
+## Correction: the M20 silicon package does include an Exynos 7904 variant
 
-Reference project:
-- https://github.com/txorav/mu-silicium-m20lte
-- Platform DSC: https://github.com/txorav/mu-silicium-m20lte/blob/main/Platforms/Samsung/m20ltePkg/m20lte.dsc
-- Build description: https://github.com/txorav/mu-silicium-m20lte/blob/main/Platforms/Samsung/m20ltePkg/DeviceBuild.py
+The M20 platform DSC includes `S5E7885Pkg/S5E7885Pkg.dsc.inc`. The package name initially looked like a mismatch, but inspection of that file shows conditional support for both SoCs:
 
-The M20 README describes an Exynos 7904 target. However, the platform DSC includes:
+- `SOC_TYPE == 0`: Exynos 7885 / S5E7885
+- `SOC_TYPE == 1`: Exynos 7904 / S5E7904
 
-```
-!include S5E7885Pkg/S5E7885Pkg.dsc.inc
-```
+The Exynos 7904 branch sets the processor identity to S5E7904 and 7904 ACPI identifiers. The package also defines shared low-level resources such as an 8-core, 2-cluster layout and GICv2 register bases. Therefore, the package name alone is not evidence of an incorrect SoC target.
 
-This is a significant unresolved mismatch between the stated Exynos 7904 target and the silicon package selected by the build description. The platform package also contains M20-specific memory, display, and board settings.
+Reference:
+https://github.com/Project-Silicium/Mu-Silicium/blob/afbb34fc538b63ded6b767e644f800c55313e854/Silicon/Samsung/S5E7885Pkg/S5E7885Pkg.dsc.inc
 
-Therefore, the M20 project is **not yet a verified reusable UEFI base** for the SM-T510. Its README claims must not be treated as proof that its firmware builds correctly for Exynos 7904 or that it can boot this tablet.
+## What remains M20-specific
 
-## Decision for this port
+The Galaxy M20 platform DSC and README contain board-specific settings, including:
+- M20 memory map and UEFI firmware placement.
+- M20 framebuffer dimensions and address.
+- M20-specific boot shim, memory map library, and peripheral setup.
+- M20 device identity and packaging.
 
-- Confirmed: SM-T510 is an ARMv8-A device using the Exynos 7904 / universal7904 platform.
-- Not confirmed: a working Exynos 7904 UEFI silicon package in the M20 reference.
-- Not transferable: M20 board memory map, framebuffer addresses, display dimensions, boot image layout, or firmware binary.
+These values must not be copied to the SM-T510 without independent verification against the tablet's own boot chain, device tree, RAM layout, display handoff, and peripherals.
+
+## Current decision
+
+- Confirmed: SM-T510 is an ARMv8-A device using Exynos 7904 / universal7904.
+- Confirmed: the referenced Mu-Silicium silicon package has an explicit Exynos 7904 variant.
+- Not confirmed: that the M20's complete UEFI platform package is compatible with the SM-T510.
 - Not created: an SM-T510 EDK2 platform package or firmware image.
 
-## Next required engineering work
-
-Find a trustworthy Exynos 7904 silicon implementation and verify it against the SM-T510's own boot handoff, device tree, memory map, interrupt controller, and display initialization. Until that exists, do not build or flash a purported SM-T510 UEFI image.
+The next engineering task is a board-level comparison using the SM-T510's own device tree and boot handoff information. Do not flash M20 firmware or an untested image to the tablet.
