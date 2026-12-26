@@ -4,62 +4,76 @@
 
 Samsung Galaxy Tab A 10.1 (2019), SM-T510 / gta3xlwifi, Exynos 7904. Current requested scope: built-in left/right speakers only. Bluetooth and wired-headphone output are outside this task.
 
-## Correct speaker hardware path
+## Correct board-specific speaker path
 
-The device-specific board overlay is `arch/arm64/boot/dts/exynos/dtbo/exynos7904-gta3xlwifi_common.dtsi` in the SM-T510 kernel repository, audited at commit `18ac31143afefd3225e46410179091c01ce29d0f`.
+The key source is the board overlay:
+`arch/arm64/boot/dts/exynos/dtbo/exynos7904-gta3xlwifi_eur_open_03.dts`
+in `gta3xlwifi-dev/android_kernel_gta3xlwifi`, audited at commit `18ac31143afefd3225e46410179091c01ce29d0f`.
 
-It identifies the physical speaker path as:
+That overlay overrides the common DTS speaker-amplifier choice. It deletes the common overlay's TFA98xx nodes and defines two Silicon Mitus SMA1301 amplifiers on I2C3:
+
+- Right amp: `siliconmitus,sma1301`, address `0x1e`.
+- Left amp: `siliconmitus,sma1301`, address `0x3e`.
+- Both nodes specify `stereo-two-chip`; the overlay sets `init-vol = <0x32>`.
+- The UAIF3 codec endpoints are `<&sma1301_amp_r 0 &sma1301_amp_l 0>`.
+- UAIF3 CPU DAI is `<&abox 16>`.
+- DAPM routes connect both amp playback widgets to `ABOX UAIF3 Playback` and the `SPK` endpoint.
+
+The correct target speaker chain is therefore:
 
 ```
 HakiOS PCM sink
     -> Exynos ABOX RDMA playback
     -> ABOX UAIF3 (DAI index 16)
-    -> left/right NXP TFA98xx speaker amplifiers
+    -> I2C3 dual SMA1301 amplifiers (0x1e right, 0x3e left)
     -> built-in speakers
 ```
 
-Board-overlay facts:
-- `sound-dai = <&abox 16>` is the CPU DAI for `uaif@3`.
-- The codec side of UAIF3 is `<&tfa98xx_r 0 &tfa98xx_l 0>`.
-- Right amplifier: `nxp,tfa98xx`, I2C3 address `0x34`.
-- Left amplifier: `nxp,tfa98xx`, I2C3 address `0x35`.
-- DAPM routes connect both amplifier playback widgets to `ABOX UAIF3 Playback` and the `SPK` endpoint.
-- The same overlay defines a separate COD3035X codec under the Exynos SPEEDY controller at address `0x03`; it is not the pair of speaker power amplifiers.
+Important source inconsistency: although the overlay filename is `eur_open_03`, its `model` property string says `EUR OPEN 02`. The device's previously reported boot properties identify EUR OPEN 03. The actual overlay contents explicitly replace TFA98xx with SMA1301, and the device defconfig enables `CONFIG_SND_SOC_SMA1301=y` and `CONFIG_SND_SOC_SMA1301_DUAL=y`. This is the best board-specific source match, but the live DT overlay selection should still be confirmed before enabling hardware writes.
 
-The SoC device tree describes the Exynos 7885-family ABOX SFR window at `0x14A50000`, with RDMA windows beginning at `0x14A51000). This is a source-tree reference, not yet a verified HakiOS MMIO mapping for the tablet. The board overlay and live DT still need to be reconciled before any register writes.
+The common `exynos7904-gta3xlwifi_common.dtsi` contains generic TFA98xx nodes, but the EUR OPEN 03 overlay deletes those nodes and supplies the SMA1301 pair. Do not port the generic common TFA route as the target's active speaker route.
 
-## HakiOS interfaces and reference
+## Separate COD3035X codec
 
-HakiOS exposes `hakios_audio_sink_t` through `hakios_audio_set_sink()`. The sink receives interleaved stereo signed 16-bit PCM at 48 kHz and must not block. The driver must therefore feed a DMA ring asynchronously and report only frames it can accept.
+The board overlay also defines COD3035X under the Exynos SPEEDY controller at address `0x03`. Its Linux driver uses Samsung ACPM CODECA endpoint `0x07`, not generic I2C. This is a separate codec path and is not the pair of speaker power amplifiers.
 
-The closest existing HakiOS implementation is the Exynos ABOX driver for Galaxy S9 in:
+## HakiOS interface and reference
+
+HakiOS exposes `hakios_audio_sink_t` through `hakios_audio_set_sink()`. The sink receives interleaved stereo signed 16-bit PCM at 48 kHz and must not block. The driver must feed a DMA ring asynchronously.
+
+The closest existing HakiOS implementation is the Exynos ABOX driver for Galaxy S9:
 https://github.com/Scion-Project/scion-kernel/blob/main/drivers/audio/abox/hakios.exynos_abox.c
 
-That file is an Exynos 9810 / Galaxy S9 implementation and is not safe to copy as a working SM-T510 driver. Its S9 clock, power-domain, pin, routing, DMA and amplifier setup must not be assumed to match Exynos 7904.
+That file is an Exynos 9810 / Galaxy S9 implementation and is not safe to copy as a working SM-T510 driver. Its clock, power-domain, pin, routing, DMA and amplifier setup must not be assumed to match Exynos 7904.
 
 ## Required port layers
 
-1. **SM-T510 ABOX platform:** map and validate the correct SFR/RDMA windows, power domain, clocks, pinctrl, interrupt path and SysMMU/IOMMU mode from the SM-T510 device tree and kernel source.
+1. **SM-T510 ABOX platform:** verify SFR/RDMA windows, power domain, clocks, pinctrl, interrupt path and SysMMU/IOMMU mode against the SM-T510 live device tree and kernel source.
 2. **RDMA playback:** implement the ring buffer, DMA addressability/cache rules, descriptor/register programming, start/stop order, pointer accounting and underrun handling in XNU.
 3. **UAIF3 serial link:** configure the board's actual UAIF3 format, sample width, channel count, bit clock and master/slave relationship. Do not copy S9 UAIF1 values.
-4. **Two TFA98xx amplifiers:** implement I2C3 access for addresses 0x34 and 0x35, identify each chip, load the correct board/container profile and apply safe power, mute, fault-monitor and volume sequencing. The generic `nxp,tfa98xx` compatible does not establish the exact silicon revision or provide the required firmware/profile data by itself.
+4. **Dual SMA1301:** implement I2C3 access to addresses 0x1e and 0x3e, chip identification, reset/power sequencing, stereo-two-chip synchronization, register initialization, mute/volume and fault handling. Follow the target Linux driver's sequence and the board's init-vol property; do not guess register writes.
 5. **HakiOS sink:** connect the verified DMA engine to `hakios_audio_sink_t`, with a bounded ring and non-blocking producer.
 6. **Validation:** read-only identity/fault checks first, then muted link validation, then low-level test audio, followed by sustained playback and thermal/fault monitoring.
 
-## Separate COD3035X path
+## Relevant Linux references
 
-The overlay also declares `codec,cod3035x` under `speedy@11CE0000`, with `reg = <0x03>`. The Linux codec driver accesses it through Samsung ACPM's CODECA endpoint (`ACPM_ADDR_CODECA = 0x07`), not generic I2C. This codec is relevant to the wider audio system, but it is not the pair of UAIF3 speaker amplifiers. Do not substitute COD3035X register writes for TFA98xx speaker control.
+- ABOX controller and RDMA: `sound/soc/samsung/abox/`
+- Exynos 7885 machine driver: `sound/soc/samsung/exynos7885_cod3035_multi.c`
+- SMA1301 codec: `sound/soc/codecs/sma1301.c` and `sma1301.h`
+- COD3035X separate codec: `sound/soc/codecs/cod3035x.c`
+- Board-specific audio overlay: `arch/arm64/boot/dts/exynos/dtbo/exynos7904-gta3xlwifi_eur_open_03.dts`
 
 ## Current implementation status
 
-- [x] Identified the actual SM-T510 speaker path: ABOX UAIF3 -> two NXP TFA98xx amplifiers.
-- [x] Identified amplifier bus and addresses: I2C3 0x34 (right), 0x35 (left).
+- [x] Identified the board-specific speaker path: ABOX UAIF3 -> dual SMA1301.
+- [x] Identified I2C3 addresses 0x1e (right) and 0x3e (left).
 - [x] Identified UAIF3 DAI index 16 and speaker DAPM routes.
+- [x] Confirmed the board overlay replaces the common TFA98xx nodes with SMA1301 nodes.
 - [x] Separated the COD3035X SPEEDY codec from the speaker-amplifier path.
 - [x] Located HakiOS's S9 ABOX implementation as an architectural reference only.
-- [ ] Verify live SM-T510 ABOX/UAIF3 MMIO, clocks, pins and DMA/IOMMU behaviour for HakiOS.
+- [ ] Confirm live overlay selection and verify SM-T510 ABOX/UAIF3 MMIO, clocks, pins and DMA/IOMMU behaviour for HakiOS.
 - [ ] Implement and build the Exynos 7904 ABOX/RDMA/UAIF3 driver.
-- [ ] Implement I2C3 TFA98xx control and obtain/validate the correct left/right amplifier profiles.
+- [ ] Implement dual SMA1301 I2C control and safe power/volume/fault handling.
 - [ ] Connect the driver to HakiOS audio sink.
 - [ ] Test playback on the actual SM-T510.
 
