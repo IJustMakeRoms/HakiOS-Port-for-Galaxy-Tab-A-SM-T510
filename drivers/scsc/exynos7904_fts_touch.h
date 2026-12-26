@@ -24,8 +24,8 @@ static inline bool hakios_fts_decode_coordinate(const uint8_t *data, size_t leng
     out->event_id = (uint8_t)(data[0] & 0x03u);
     out->touch_id = touch_id;
     out->action = action;
-    out->x = (uint16_t)(((uint16_t)data[1] << 4) | (data[3] & 0x0fu));
-    out->y = (uint16_t)(((uint16_t)data[2] << 4) | (data[3] >> 4));
+    out->x = (uint16_t)(((uint16_t)data[1] << 4) | (data[3] >> 4));
+    out->y = (uint16_t)(((uint16_t)data[2] << 4) | (data[3] & 0x0fu));
     out->major = data[4]; out->minor = data[5];
     out->pressure = (uint8_t)(data[6] & 0x3fu);
     out->touch_type = (uint8_t)(((data[6] >> 6) << 2) | (data[7] & 0x03u));
