@@ -19,14 +19,12 @@
 #define EXYNOS7904_FTS_IRQ_GPIO_PIN    0u
 #define EXYNOS7904_FTS_IRQ_GPIO_FUNC   0xfu
 /* Exynos7 ALIVE wakeup-EINT registers, GPA0 bank offset 0. */
-#define EXYNOS7904_ALIVE_EINT_CON       0x0700u
-#define EXYNOS7904_ALIVE_EINT_MASK      0x0900u
-#define EXYNOS7904_ALIVE_EINT_PEND      0x0A00u
-#define EXYNOS7904_ALIVE_EINT_SVC       0x0B08u
-#define EXYNOS7904_ALIVE_GPA0_EINT_CON  (EXYNOS7904_ALIVE_GPIO_BASE + EXYNOS7904_ALIVE_EINT_CON)
-#define EXYNOS7904_ALIVE_GPA0_EINT_MASK (EXYNOS7904_ALIVE_GPIO_BASE + EXYNOS7904_ALIVE_EINT_MASK)
-#define EXYNOS7904_ALIVE_GPA0_EINT_PEND (EXYNOS7904_ALIVE_GPIO_BASE + EXYNOS7904_ALIVE_EINT_PEND)
-#define EXYNOS7904_ALIVE_GPA0_EINT_SVC  (EXYNOS7904_ALIVE_GPIO_BASE + EXYNOS7904_ALIVE_EINT_SVC)
+#define EXYNOS7904_ALIVE_WKUP_EINT_CON 0x0700u
+#define EXYNOS7904_ALIVE_WKUP_EINT_MASK 0x0900u
+#define EXYNOS7904_ALIVE_WKUP_EINT_PEND 0x0A00u
+#define EXYNOS7904_GPA0_WKUP_EINT_CON (EXYNOS7904_ALIVE_GPIO_BASE + EXYNOS7904_ALIVE_WKUP_EINT_CON)
+#define EXYNOS7904_GPA0_WKUP_EINT_MASK (EXYNOS7904_ALIVE_GPIO_BASE + EXYNOS7904_ALIVE_WKUP_EINT_MASK)
+#define EXYNOS7904_GPA0_WKUP_EINT_PEND (EXYNOS7904_ALIVE_GPIO_BASE + EXYNOS7904_ALIVE_WKUP_EINT_PEND)
 #define EXYNOS7904_EINT_CON_WIDTH       4u
 #define EXYNOS7904_EINT_TRIGGER_LOW     0u
 #define EXYNOS7904_EINT_TRIGGER_HIGH    1u
@@ -35,6 +33,14 @@
 #define EXYNOS7904_EINT_TRIGGER_BOTH    4u
 #define EXYNOS7904_EINT_PIN_SHIFT(pin)  ((uint32_t)(pin) * EXYNOS7904_EINT_CON_WIDTH)
 #define EXYNOS7904_EINT_PIN_MASK(pin)   (0xfu << EXYNOS7904_EINT_PIN_SHIFT(pin))
+#define EXYNOS7904_ALIVE_EINT_PIN_COUNT 8u
+#define EXYNOS7904_EINT_BIT(pin) (1u << (uint32_t)(pin))
+static inline int exynos7904_eint_valid_pin(uint32_t pin) { return pin < EXYNOS7904_ALIVE_EINT_PIN_COUNT; }
+static inline uint32_t exynos7904_eint_set_trigger(uint32_t old_value, uint32_t pin, uint32_t trigger) { uint32_t shift = EXYNOS7904_EINT_PIN_SHIFT(pin); return (old_value & ~(0xfu << shift)) | ((trigger & 0xfu) << shift); }
+static inline uint32_t exynos7904_eint_mask_pin(uint32_t old_value, uint32_t pin) { return old_value | EXYNOS7904_EINT_BIT(pin); }
+static inline uint32_t exynos7904_eint_unmask_pin(uint32_t old_value, uint32_t pin) { return old_value & ~EXYNOS7904_EINT_BIT(pin); }
+/* PEND is write-one-to-clear: write this bit directly, never RMW. */
+static inline uint32_t exynos7904_eint_ack_value(uint32_t pin) { return EXYNOS7904_EINT_BIT(pin); }
 
 #define EXYNOS7904_FTS_IRQ_GPIO_PULL   0u
 
