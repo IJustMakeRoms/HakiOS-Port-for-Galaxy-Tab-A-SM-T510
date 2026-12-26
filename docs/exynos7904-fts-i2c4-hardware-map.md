@@ -112,23 +112,13 @@ This map is descriptive only. It performs no MMIO writes and does not
 claim that touchscreen interrupts work.
 
 
-## ALIVE external interrupt controller register map
 
-The Exynos7885 Samsung pinctrl source defines the Exynos7 wakeup-EINT
-register offsets as CON 0x700, MASK 0x900, PEND 0xA00, and service
-register 0xB08. The ALIVE controller base from the board DTS is
-0x11CB0000. GPA0 is an ALIVE wakeup bank with bank interrupt offset
-zero, so the corresponding register addresses are 0x11CB0700,
-0x11CB0900, 0x11CB0A00, and 0x11CB0B08.
+## ALIVE wakeup external interrupt controller
 
-Each trigger field is four bits per pin. Samsung's source maps low/high
-level to 0/1 and falling/rising/both edges to 2/3/4. The board DTS also
-declares GPA0 as an 8-line GPIO interrupt domain and declares a separate
-ALIVE wakeup interrupt controller parented to GIC SPI 16. These are
-distinct interrupt-routing layers; a complete HakiOS implementation must
-resolve which route is active for the touchscreen IRQ before enabling
-the line. The vendor irq_type value is not blindly converted to an
-edge/level value.
+Correction: GPA0 is declared as an EINTW (wakeup) bank in the Exynos7885 pinctrl source. It uses the Exynos7 wakeup-EINT offsets: CON 0x700, MASK 0x900, and PEND 0xA00. With ALIVE base 0x11CB0000, the addresses are 0x11CB0700, 0x11CB0900, and 0x11CB0A00. The 0xB08 service register belongs to the separate GPIO-EINT demultiplexing path and is not part of this GPA0 wakeup register map.
 
-These are source-derived register definitions only. No interrupt handler,
-mask/ack implementation, or hardware validation is included.
+GPA0 has eight interrupt pins. Each trigger field is four bits; the Samsung driver encodes low/high level as 0/1 and falling/rising/both edges as 2/3/4. MASK uses one bit per pin. PEND is write-one-to-clear, so acknowledgement writes only the selected pin bit; it must not use read/modify/write.
+
+The board DTS gives GPA0 individual interrupt specifiers and separately declares GIC SPI 16 as the parent for muxed wakeup banks. Samsung's driver maps GPA0 individual lines through its interrupt domain and installs a chained handler. HakiOS still needs a compatible interrupt domain/parent-IRQ implementation before the touchscreen line can be enabled. The vendor irq_type value remains unconverted.
+
+The header now contains pure register-transform helpers for trigger fields, mask/unmask, and W1C acknowledgement. They do not access hardware and are not an installed interrupt handler.
