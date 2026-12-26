@@ -19,11 +19,11 @@ This is the current user-selected scope and supersedes earlier notes that includ
 
 The SM-T510 is the Wi-Fi-only Samsung Galaxy Tab A 10.1 (2019), based on Exynos 7904. The exact Bluetooth controller, host transport, firmware requirements, power/reset GPIOs, clocks, and coexistence wiring have not yet been positively identified from the collected evidence.
 
-HakiOS common has a generic Bluetooth driver source at `drivers/bluetooth/hakios.bt.c`. Its existence does not establish compatibility with the SM-T510 controller, and it does not by itself provide Bluetooth audio.
+HakiOS upstream has `drivers/bluetooth/hakios.bt.c`, but the inspected implementation is explicitly a Qualcomm WCN6750 read-only hardware probe for the POCO X5 Pro (redwood), not a generic SM-T510 Bluetooth driver. It cannot be reused as-is for the Exynos 7904 tablet, and it does not provide Bluetooth audio.
 
 ## Work required
 
-1. Identify the exact SM-T510 Bluetooth controller and host transport from the device-specific kernel source and device tree.
+1. Identify the exact SM-T510 Bluetooth controller and host transport from the device-specific kernel source, device tree, and available firmware/configuration evidence. Current investigation is recorded in `docs/bluetooth-controller-investigation.md`.
 2. Identify firmware, calibration, power sequencing, reset, transport, and coexistence requirements.
 3. Port and validate the controller transport and HCI integration for HakiOS/XNU.
 4. Implement Bluetooth audio profile support, especially A2DP playback; add input profiles only where supported.
