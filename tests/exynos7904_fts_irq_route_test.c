@@ -16,5 +16,13 @@ int main(void)
     assert(intid == 32u);
     assert(!exynos7904_gpa0_gic_intid(8u, &intid));
     assert(!exynos7904_gpa0_gic_intid(0u, 0));
+    struct hakios_gicv2_spi_plan plan;
+    assert(exynos7904_fts_gic_spi_plan(1019u, 1u, 0x80u, false, &plan));
+    assert(plan.disable_offset == 0x180u);
+    assert(plan.disable_mask == 1u);
+    assert(plan.enable_offset == 0x100u);
+    assert(plan.enable_mask == 1u);
+    assert(!exynos7904_fts_gic_spi_plan(31u, 1u, 0x80u, false, &plan));
+    assert(!exynos7904_fts_gic_spi_plan(1019u, 0u, 0x80u, false, &plan));
     return 0;
 }
