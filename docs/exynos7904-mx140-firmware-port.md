@@ -1,70 +1,43 @@
-# Exynos 7904 MX140 firmware lookup port
+# Exynos 7904 MX140 firmware loader policy port
 
-## Scope
+## Implemented
 
-This is the first small code unit for the SCSC firmware-loading path. It ports
-the **firmware candidate naming policy** used by the SM-T510 reference kernel.
-It is not a complete firmware loader and does not make Wi-Fi operational.
+- `drivers/scsc/exynos7904_mx140_fw.h` now contains Samsung's RF-ID suffix
+  table, bounded path construction, callback-driven firmware request policy,
+  and bounded staging into caller-provided memory.
+- `tests/exynos7904_mx140_fw_test.c` covers candidate order, missing-file
+  fallback, stopping on other I/O errors, path validation, and bounded copy.
 
-## Reference-kernel behavior
+The inspected SM-T510 reference loader tries `mx140.bin` first, then
+`mx140_s612.bin` (RF ID `0xb1`), then `mx140_s611.bin` (RF ID `0xb0`).
+Only a missing-file result advances to the next candidate. The reference
+defconfig selects the `lassen_univ` configuration profile.
 
-The SM-T510 kernel config selects:
+## Still missing
 
-- firmware base directory: `/system/etc/wifi`
-- platform configuration profile: `lassen_univ`
-- default firmware variant: `mx140`
+This is a portable loader-policy component, not a complete hardware loader.
+A real HakiOS filesystem adapter is not implemented. Firmware and HCF blobs
+are not included. Image format and authenticity are not checked. The copy
+destination is not proven to be WLBT-visible reserved memory. No cache
+maintenance, secure-world/TZASC setup, PMU sequence, mailbox handshake, or
+WLBT boot is performed. No working Wi-Fi is claimed.
 
-The reference `mx140_file.c` uses the `SCSC_MULTI_RF_CHIP_ID` suffix table:
+Do not substitute firmware from a merely similar Samsung model. The exact
+SM-T510 image and configuration set must be verified before device testing.
 
-| Lookup order | Suffix | RF hardware ID |
-| --- | --- | --- |
-| 1 | empty | `0xff` generic image |
-| 2 | `_s612` | `0xb1` |
-| 3 | `_s611` | `0xb0` |
+## Next integration work
 
-The image names are therefore `mx140.bin`, `mx140_s612.bin`, and
-`mx140_s611.bin`. The reference loader tries candidates in this order and
-continues when a candidate is not found. A non-`ENOENT` error stops lookup.
-The actual hardware-revision selection/caching behavior remains to be ported
-from the complete SCSC core.
-
-## Code added
-
-- `drivers/scsc/exynos7904_mx140_fw.h`: pure suffix table, bounded path
-  builder, and bounded copy of an already-read image into caller-provided memory.
-- `tests/exynos7904_mx140_fw_test.c`: host tests for candidate order, path
-  construction, invalid segments, invalid indices and short output buffers.
-
-The helper performs no filesystem access, image parsing, signature checking,
-memory allocation, cache maintenance, MMIO, SMC, or WLBT startup. Its staging
-routine only copies bytes supplied by a future file-reader into caller-provided
-memory after checking the size. It does not establish that the destination is
-reserved or visible to WLBT. It deliberately refuses path separators in the variant/suffix.
-
-## What remains before firmware can load
-
-1. A HakiOS-supported, bounded file-read interface and lifetime/ownership rules.
-   The new staging helper can accept the bytes once that reader exists.
-2. Exact firmware and configuration files from a legally usable, matching
-   SM-T510 stock firmware set. The binary blobs are not included here.
-3. A reviewed firmware image format/size check based on the matching SCSC
-   implementation, not an invented header.
-4. A board-validated WLBT shared-memory reservation and cache-coherency path.
-5. The Exynos secure-world/TZASC and PMU prerequisites, with their interfaces
-   verified before any call or register write.
-6. Working GICv2 interrupt handling for MBOX, ALIVE and WDOG.
-7. The SCSC boot handshake, error recovery, and WLAN service/network adapter.
-
-The inspected HakiOS driver API documents MMIO, memory mapping, cache helpers,
-threads and a RAM-disk interface, but this repository has not yet established
-a supported general file-loading API for the SCSC firmware files. Do not
-pretend the path builder can read `mx140.bin`.
+1. Implement callbacks against a supported HakiOS file API and define buffer ownership.
+2. Port Samsung's image size and validation rules from the same reference revision.
+3. Obtain the RF hardware ID from the device rather than assuming a suffix.
+4. Validate WLBT memory, cache coherency, secure-world setup, PMU, GICv2 and mailbox startup.
+5. Keep bring-up read-only until board resources and interfaces are proven.
 
 ## Status
 
-- Candidate lookup policy: implemented as a pure helper.
-- Host tests: added; execution/CI result not yet verified.
-- Firmware binary: not included.
-- Firmware loaded by HakiOS: no.
-- WLBT started: no.
-- Wi-Fi working: no.
+- Request policy: implemented as a portable callback helper.
+- Host tests: added; CI execution not yet verified.
+- Firmware binary/configuration: not included.
+- HakiOS filesystem adapter: not implemented.
+- WLBT firmware boot: not implemented.
+- Working Wi-Fi: no.
