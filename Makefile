@@ -14,7 +14,8 @@ TESTS := \
 	exynos7904_gicv2_regs_test \
 	exynos7904_gicv2_spi_plan_test \
 	exynos7904_gicv2_spi_registry_test \
-	exynos7904_mif_protocol_test
+	exynos7904_mif_protocol_test \
+	exynos7904_scsc_mif_probe_test
 
 .PHONY: test clean
 
