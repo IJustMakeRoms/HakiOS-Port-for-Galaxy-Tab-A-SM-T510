@@ -10,6 +10,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #define HAKIOS_MX140_FW_DEFAULT_VARIANT "mx140"
 #define HAKIOS_MX140_FW_SUFFIX_COUNT 3u
@@ -114,6 +115,29 @@ hakios_mx140_fw_build_path(const char *base,
     output[pos++] = 'i';
     output[pos++] = 'n';
     output[pos] = '\0';
+    return true;
+}
+
+/*
+ * Stage an already-read image into caller-provided destination memory.
+ * This mirrors the bounded copy performed by Samsung's mx140_file loader.
+ * The caller must still validate the image format/version and ensure the
+ * destination is the correctly reserved, firmware-visible WLBT memory.
+ */
+static inline bool
+hakios_mx140_fw_stage(const void *image,
+                      size_t image_size,
+                      void *destination,
+                      size_t destination_capacity,
+                      uint32_t *staged_size)
+{
+    if (image == NULL || image_size == 0u ||
+        destination == NULL || staged_size == NULL ||
+        image_size > destination_capacity || image_size > UINT32_MAX)
+        return false;
+
+    memcpy(destination, image, image_size);
+    *staged_size = (uint32_t)image_size;
     return true;
 }
 
