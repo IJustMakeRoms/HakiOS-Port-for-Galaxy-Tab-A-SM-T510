@@ -125,3 +125,20 @@ Additional source references:
 - Base WLBT node: https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/arch/arm64/boot/dts/exynos/dtbo/exynos7885.dts
 - SM-T510 EUR OPEN 03 overlay: https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/arch/arm64/boot/dts/exynos/dtbo/exynos7904-gta3xlwifi_eur_open_03.dts
 - SCSC MIF resource and power implementation: https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/drivers/misc/samsung/scsc/platform_mif.c
+
+
+## Follow-up: firmware loader contract
+
+The SCSC firmware loader source (`drivers/misc/samsung/scsc/mx140_file.c`) identifies the expected firmware naming and lookup behavior:
+
+- Default firmware variant: `mx140`.
+- Main WLBT image filename: `mx140.bin` under the configured firmware base directory, normally `/system/etc/wifi` for this device build.
+- The loader can try hardware-revision suffix variants as well as the plain `mx140.bin`; the exact selected variant depends on the radio hardware revision and the loader's detection path.
+- Configuration files are looked up under the selected variant's `conf` directory. The build's platform profile is `lassen_univ`, so the loader can fall back to a platform-specific subdirectory under that profile.
+- The loader reads files from the mounted filesystem using file operations; it is not simply a hard-coded firmware blob compiled into the WLAN driver.
+
+This establishes the firmware loader's expected filename and directory scheme, but **does not establish that a compatible `mx140.bin` or the matching configuration files are present, legally redistributable, or suitable for this tablet's exact WLBT revision**. No proprietary firmware has been copied into this HakiOS repository.
+
+HakiOS therefore needs a firmware-loading interface that can read the correct external firmware files after the filesystem is available, while preserving the SCSC image validation and startup contract. A file with the right name alone is not enough: the firmware header, hardware revision, build ID, configuration set and memory requirements must match.
+
+Source: https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/drivers/misc/samsung/scsc/mx140_file.c
