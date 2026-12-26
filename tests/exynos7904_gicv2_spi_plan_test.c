@@ -17,7 +17,7 @@ int main(void)
     assert(p.priority_mask == 0x0000ff00u);
     assert(p.priority_value == 0x0000a000u);
     assert(p.target_offset == HAKIOS_GICV2D_ITARGETSR + 56u);
-    assert(p.target_mask == 0xff000000u);
+    assert(p.target_mask == 0x0000ff00u);
     assert(p.target_value == 0x00000400u);
     assert(p.config_offset == HAKIOS_GICV2D_ICFGR + 12u);
     assert(p.config_mask == (1u << 19));
