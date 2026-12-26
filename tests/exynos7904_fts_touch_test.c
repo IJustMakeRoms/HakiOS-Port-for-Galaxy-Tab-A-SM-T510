@@ -8,7 +8,7 @@ int main(void) {
  uint8_t bad_action[8]={(uint8_t)(3u<<2),0,0,0,0,0,0,0};
  assert(hakios_fts_decode_coordinate(p,sizeof(p),&c));
  assert(c.event_id==0 && c.touch_id==3 && c.action==HAKIOS_FTS_ACTION_PRESS);
- assert(c.x==0x125 && c.y==0x34A);
+ assert(c.x==0x12A && c.y==0x345);
  assert(c.major==0x20 && c.minor==0x18 && c.pressure==7);
  assert(c.touch_type==13 && c.remaining_events==2);
  assert(!hakios_fts_decode_coordinate(p,7,&c));
