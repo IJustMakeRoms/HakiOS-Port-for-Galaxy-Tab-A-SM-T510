@@ -1,0 +1,16 @@
+#include <assert.h>
+#include "exynos7904_s3c_i2c.h"
+int main(void) {
+ assert(EXYNOS7904_TOUCH_I2C4_BASE == 0x13870000u);
+ assert(EXYNOS7904_TOUCH_I2C4_SIZE == 0x100u);
+ assert(EXYNOS7904_TOUCH_I2C4_IRQ == 252u);
+ assert(EXYNOS7904_TOUCH_I2C4_ADDR == 0x49u);
+ assert(EXYNOS7904_I2C_CON_ACKEN == 0x80u);
+ assert(EXYNOS7904_I2C_CON_IRQEN == 0x20u);
+ assert(EXYNOS7904_I2C_STAT_MASTER_RX == 0x80u);
+ assert(EXYNOS7904_I2C_STAT_MASTER_TX == 0xc0u);
+ assert(EXYNOS7904_I2C_STAT_START == 0x20u);
+ assert(EXYNOS7904_I2C_STAT_TXRXEN == 0x10u);
+ assert(EXYNOS7904_I2C_STAT_LASTBIT == 0x01u);
+ return 0;
+}
