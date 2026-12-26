@@ -1,3 +1,4 @@
+# GICv2 DT tuple parsing is host-tested without touching hardware.
 CC ?= cc
 CFLAGS ?= -std=c11 -Wall -Wextra -Werror -pedantic
 BUILD_DIR ?= build/host-tests
