@@ -1,3 +1,4 @@
+# Parser tests include malformed ranges and overflow boundaries.
 # GICv2 DT tuple parsing and all pure helpers are host-tested without hardware.
 CC ?= cc
 CFLAGS ?= -std=c11 -Wall -Wextra -Werror -pedantic
