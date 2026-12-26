@@ -110,3 +110,25 @@ hardware trigger value.
 
 This map is descriptive only. It performs no MMIO writes and does not
 claim that touchscreen interrupts work.
+
+
+## ALIVE external interrupt controller register map
+
+The Exynos7885 Samsung pinctrl source defines the Exynos7 wakeup-EINT
+register offsets as CON 0x700, MASK 0x900, PEND 0xA00, and service
+register 0xB08. The ALIVE controller base from the board DTS is
+0x11CB0000. GPA0 is an ALIVE wakeup bank with bank interrupt offset
+zero, so the corresponding register addresses are 0x11CB0700,
+0x11CB0900, 0x11CB0A00, and 0x11CB0B08.
+
+Each trigger field is four bits per pin. Samsung's source maps low/high
+level to 0/1 and falling/rising/both edges to 2/3/4. The board DTS also
+declares GPA0 as an 8-line GPIO interrupt domain and declares a separate
+ALIVE wakeup interrupt controller parented to GIC SPI 16. These are
+distinct interrupt-routing layers; a complete HakiOS implementation must
+resolve which route is active for the touchscreen IRQ before enabling
+the line. The vendor irq_type value is not blindly converted to an
+edge/level value.
+
+These are source-derived register definitions only. No interrupt handler,
+mask/ack implementation, or hardware validation is included.
