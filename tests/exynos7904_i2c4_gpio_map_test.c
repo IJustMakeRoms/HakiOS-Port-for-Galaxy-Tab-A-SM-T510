@@ -4,11 +4,19 @@
 
 int main(void)
 {
-    assert(EXYNOS7904_ALIVE_GPA0_EINT_CON == 0x11CB0700u);
-    assert(EXYNOS7904_ALIVE_GPA0_EINT_MASK == 0x11CB0900u);
-    assert(EXYNOS7904_ALIVE_GPA0_EINT_PEND == 0x11CB0A00u);
+    assert(EXYNOS7904_GPA0_WKUP_EINT_CON == 0x11CB0700u);
+    assert(EXYNOS7904_GPA0_WKUP_EINT_MASK == 0x11CB0900u);
+    assert(EXYNOS7904_GPA0_WKUP_EINT_PEND == 0x11CB0A00u);
     assert(EXYNOS7904_ALIVE_GPA0_EINT_SVC == 0x11CB0B08u);
     assert(EXYNOS7904_EINT_PIN_SHIFT(0u) == 0u);
+    assert(exynos7904_eint_valid_pin(0u));
+    assert(exynos7904_eint_valid_pin(7u));
+    assert(!exynos7904_eint_valid_pin(8u));
+    assert(exynos7904_eint_set_trigger(0xffffffffu, 0u, EXYNOS7904_EINT_TRIGGER_FALLING) == 0xfffffff2u);
+    assert(exynos7904_eint_mask_pin(0u, 0u) == 1u);
+    assert(exynos7904_eint_unmask_pin(0xffu, 0u) == 0xfeu);
+    assert(exynos7904_eint_ack_value(0u) == 1u);
+    assert(exynos7904_eint_ack_value(7u) == 0x80u);
     assert(EXYNOS7904_EINT_PIN_MASK(0u) == 0x0fu);
     assert(EXYNOS7904_EINT_TRIGGER_RISING == 3u);
     assert(EXYNOS7904_EINT_TRIGGER_FALLING == 2u);
