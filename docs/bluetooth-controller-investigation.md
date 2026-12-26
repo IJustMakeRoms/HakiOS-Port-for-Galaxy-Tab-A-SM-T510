@@ -31,12 +31,35 @@ The upstream HakiOS file `drivers/bluetooth/hakios.bt.c` was inspected. Its impl
 
 It must not be copied or adapted by swapping guessed GPIO numbers. The SM-T510 needs its own verified controller, transport, power, reset, clock, and firmware details.
 
+## Major new finding: Samsung SCSC Bluetooth stack
+The device kernel source contains a Samsung-specific Bluetooth implementation under `drivers/misc/samsung/scsc_bt/`, not merely generic UART/SDIO Bluetooth support.
+
+Relevant files at the pinned kernel commit:
+- `drivers/misc/samsung/scsc_bt/scsc_bt_module.c`
+- `drivers/misc/samsung/scsc_bt/scsc_bluez.c`
+- `drivers/misc/samsung/scsc_bt/scsc_shm.c`
+- `drivers/misc/samsung/scsc_bt/scsc_bt_priv.h`
+- `drivers/misc/samsung/scsc_bt/Kconfig`
+- `drivers/misc/samsung/scsc/Kconfig`
+
+What the source establishes:
+- `CONFIG_SCSC_BT` depends on `SCSC_CORE`.
+- The Bluetooth service is opened through Samsung's SCSC Maxwell service API (`scsc_mx_service_open`, service ID `SCSC_SERVICE_ID_BT`).
+- Bluetooth HCI frames are exchanged through a Samsung shared-memory interface (`scsc_bt_shm_init`, `scsc_bt_shm_h4_read`, `scsc_bt_shm_h4_write`) and the BlueZ-facing adapter registers an HCI device. This is not evidence of a UART HCI transport for this device.
+- The Bluetooth host configuration is named `bt.hcf` and requested from the `bluetooth` firmware/configuration area.
+- The driver allocates shared-memory regions for BHCS and BSMHCP protocol structures.
+- The Bluetooth firmware is managed by the Maxwell/SCSC subsystem. This means a correct port needs the matching SCSC core/MIF/firmware lifecycle, not just an HCI packet transport.
+- The Bluetooth driver has an ABOX audio integration path. It obtains the BT/ABOX shared-memory region through `scsc_mx_service_get_abox_shared_mem`, maps it, and publishes the Bluetooth audio ABOX interface metadata. The source explicitly notes that the ABOX driver must register first for audio routing.
+- The device-tree reserved-memory include defines `btabox_rmem` with compatible `exynos,btabox_rmem`; the live tree previously showed a 4 MiB dynamic pool. This aligns with the SCSC BT/ABOX shared-memory path, but the exact physical allocation and runtime handoff still need to be respected.
+
+Important: this is strong evidence of the Samsung SCSC/Maxwell Bluetooth architecture in the device kernel source. It does not yet prove that every SCSC firmware/configuration file is present in the current installed Android image, nor does it identify the underlying radio silicon part number.
+
 ## What remains unconfirmed
-- Exact Bluetooth controller model and vendor.
-- Whether Bluetooth uses UART, SDIO, or another host transport.
-- Controller power/reset GPIOs, regulators, clocks, wake lines, and coexistence wiring.
-- Required controller firmware and board-specific configuration.
-- Which HakiOS Bluetooth HCI transport implementation can be used or must be written.
+- Exact underlying Bluetooth/Wi-Fi combo-chip model and vendor silicon identifier.
+- Exact SCSC Maxwell firmware package and the SM-T510-specific `bt.hcf` contents available in the installed firmware set.
+- Exact board-level power/reset/clock/coexistence requirements and their initialization owner.
+- Whether the target HakiOS build can reuse any existing compatible SCSC firmware interface or requires a new native SCSC core/MIF implementation.
+- The exact A2DP audio path and how to connect it to HakiOS's audio framework.
 
 ## Next implementation gate
 Do not write a controller-specific driver until the exact chip and transport are supported by device-specific evidence. Once identified, implement the controller bring-up and HCI transport first. Pairing/scanning is a separate milestone from A2DP audio playback. Then add A2DP output and test with wireless headphones or speakers on the actual SM-T510.
