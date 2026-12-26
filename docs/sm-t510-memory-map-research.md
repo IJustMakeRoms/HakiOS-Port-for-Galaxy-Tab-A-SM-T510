@@ -123,3 +123,29 @@ The empty `ion,reusable` and `ion,secure` properties are boolean flags. They are
 ### Next read-only checks
 
 Read the raw values of the root and reserved-memory `#address-cells` and `#size-cells` properties to confirm the cell encoding. Then inspect each dynamic node's `compatible`, and inspect `/proc/device-tree/chosen` for boot arguments and initrd bounds if present. Do not write to any partition.
+
+
+### Live reserved-memory compatible identifiers
+
+On 2026-12-26, the running device tree reported these `compatible` strings:
+
+| Node | Compatible string | Interpretation / caution |
+|---|---|---|
+| `abox_rmem@0xE9400000` | `exynos,abox_rmem` | Samsung Exynos audio reserved-memory region |
+| `btabox_rmem` | `exynos,btabox_rmem` | Bluetooth-audio-related reserved-memory node |
+| `cp_ram_logging` | `exynos,cp_ram_logging` | CP logging node; its status is disabled |
+| `crypto` | `exynos8890-ion,crypto` | Legacy/vendor ION pool identifier; does not identify the tablet SoC as Exynos 8890 |
+| `framebuffer@0xEC000000` | `exynos,dpu_fb_handover` | Display-controller framebuffer handover reservation; useful lead for preserving an already initialized display |
+| `gnss_if` | `exynos,gnss_if` | GNSS interface reservation |
+| `modem_if` | `exynos,modem_if` | Modem interface node; its status is disabled |
+| `sec_debug_magic` | `exynos,sec_debug_magic` | Secure/debug-related marker region |
+| `seclog_mem` | `exynos,seclog` | Secure log memory |
+| `tima_region@0xB8000000` | `removed-dma-pool` | Device-tree DMA pool; do not assume it is free |
+| `video_frame` | `exynos8890-ion,vframe` | Vendor ION video-frame pool |
+| `video_scaler` | `exynos8890-ion,vscaler` | Vendor ION video-scaler pool |
+| `video_stream` | `exynos8890-ion,vstream` | Vendor ION video-stream pool |
+| `wifibt_if` | `exynos,wifibt_if` | Wi-Fi/Bluetooth interface reservation |
+
+The `exynos8890-ion,*` strings are compatibility identifiers used by vendor software. They are not evidence that the SM-T510 contains an Exynos 8890; the tablet's board and SoC identity remain Exynos 7904. Likewise, `exynos,dpu_fb_handover` is evidence of a framebuffer handover reservation in the Linux device tree, not proof that an independent UEFI stage can safely reuse it without matching format, stride, dimensions, and display-controller state.
+
+The user supplied the compatible-string output, but the output for root and `reserved-memory` `#address-cells` and `#size-cells` was not included in that message. Those cell-count values remain to be confirmed directly.
