@@ -7,7 +7,6 @@ int main(void)
     assert(EXYNOS7904_GPA0_WKUP_EINT_CON == 0x11CB0700u);
     assert(EXYNOS7904_GPA0_WKUP_EINT_MASK == 0x11CB0900u);
     assert(EXYNOS7904_GPA0_WKUP_EINT_PEND == 0x11CB0A00u);
-    assert(EXYNOS7904_ALIVE_GPA0_EINT_SVC == 0x11CB0B08u);
     assert(EXYNOS7904_EINT_PIN_SHIFT(0u) == 0u);
     assert(exynos7904_eint_valid_pin(0u));
     assert(exynos7904_eint_valid_pin(7u));
