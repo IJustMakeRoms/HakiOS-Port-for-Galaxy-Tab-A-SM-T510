@@ -5,6 +5,7 @@ CFLAGS ?= -std=c11 -Wall -Wextra -Werror -pedantic
 BUILD_DIR ?= build/host-tests
 
 TESTS := \
+	exynos7904_fts_touch_test \
 	exynos7904_gicv2_cpu_access_test \
 	exynos7904_gicv2_dist_probe_test \
 	exynos7904_gicv2_dt_regs_test \
