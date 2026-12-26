@@ -149,3 +149,120 @@ On 2026-12-26, the running device tree reported these `compatible` strings:
 The `exynos8890-ion,*` strings are compatibility identifiers used by vendor software. They are not evidence that the SM-T510 contains an Exynos 8890; the tablet's board and SoC identity remain Exynos 7904. Likewise, `exynos,dpu_fb_handover` is evidence of a framebuffer handover reservation in the Linux device tree, not proof that an independent UEFI stage can safely reuse it without matching format, stride, dimensions, and display-controller state.
 
 The user supplied the compatible-string output, but the output for root and `reserved-memory` `#address-cells` and `#size-cells` was not included in that message. Those cell-count values remain to be confirmed directly.
+
+
+## Confirmed device-tree cell counts
+
+The user read all four cell-count properties directly from the running tablet on 2026-12-26:
+
+| Property | Value |
+|---|---:|
+| Root `#address-cells` | 2 |
+| Root `#size-cells` | 1 |
+| `reserved-memory/#address-cells` | 2 |
+| `reserved-memory/#size-cells` | 1 |
+
+This confirms that the live tree encodes addresses as two 32-bit big-endian cells (64-bit address) and sizes as one 32-bit big-endian cell. The earlier caveat that these counts still needed confirmation is superseded.
+
+## Live `/chosen` boot handoff properties
+
+The running tablet's `/proc/device-tree/chosen` contains `bootargs`, `linux,initrd-start`, and `linux,initrd-end`.
+
+- `linux,initrd-start`: bytes `89 00 00 00`, interpreted as `0x89000000`.
+- `linux,initrd-end`: bytes `89 04 5d a4`, interpreted as `0x89045DA4`.
+- Difference: `0x45DA4` bytes (279,972 bytes, approximately 273.4 KiB). The end address is treated as exclusive.
+
+Selected boot arguments reported by the user:
+
+- `androidboot.hardware=exynos7904`
+- `androidboot.em.model=SM-T510`
+- `androidboot.bootloader=T510XXU5CWA1`
+- `s3cfb.bootloaderfb=0xec000000`
+- `root=/dev/mmcblk0p25`
+- `skip_initramfs`
+- `androidboot.selinux=enforcing`
+- `androidboot.verifiedbootstate=orange`
+
+The framebuffer address in the boot arguments matches the fixed live reserved-memory node at `0xEC000000`, compatible with `exynos,dpu_fb_handover`. This is strong evidence that the Linux boot path receives a bootloader framebuffer handover address. It does not establish the pixel format, stride, active display-controller state, or whether a different firmware can safely reuse the buffer. The user's bootargs also contained a device serial number; it is intentionally omitted here.
+
+## Live board identity and compatibility strings
+
+The live tree reports:
+
+- `model`: `Samsung GTA3XLWIFI EUR OPEN 03 board based on EXYNOS7904`
+- `compatible`: `samsung,armv8`, `samsung,exynos7885`
+
+This apparent difference is recorded without treating it as a SoC identity conflict: the model string and boot arguments identify the device as Exynos 7904, while the compatible list includes the Exynos 7885 family identifier. Compatible strings can describe a supported platform family / fallback match. The Exynos 7904 identity is also independently present in the boot arguments.
+
+## Live graphics, GPU, CPU, input, storage, and kernel report
+
+The user supplied the following read-only runtime information on 2026-12-26:
+
+### Display / framebuffer
+
+- Framebuffer sysfs device: `/sys/devices/platform/14860000.decon_f/graphics/fb0`
+- `virtual_size`: `1200,1920`
+- `bits_per_pixel`: `32`
+- `modes`: `U:1200x1920p-0`
+- `/sys/class/graphics/fb0/name` returned no readable value.
+- Platform driver directory includes `exynos-decon`, `exynos-dpp`, and `exynos-dsim`.
+
+The framebuffer is therefore exposed by the DECON display-controller platform device. The 32-bpp setting does not by itself identify channel ordering, pixel format, stride, or physical framebuffer length.
+
+### GPU
+
+- Mali misc device: `/sys/devices/platform/11500000.mali/misc/mali0`
+- Platform driver directory includes `mali`.
+- The sysfs devfreq devices include display, camera, audio, filesystem, MIF, and INT domains.
+
+This confirms a live Mali platform device and driver registration. The exact Mali GPU model and userspace/kernel driver ABI still need separate confirmation; do not infer those from the sysfs path alone.
+
+### CPU
+
+- Eight online processor entries were shown in `/proc/cpuinfo`.
+- Processors 0–5 report `ARMv8 Processor rev 4 (v8l)`.
+- Processors 6–7 report `ARMv8 Processor rev 2 (v8l)`.
+- All report `CPU architecture: 8` and ARMv8 feature flags including NEON, AES, SHA1/SHA2, and CRC32.
+
+This is consistent with a heterogeneous eight-core ARMv8 CPU configuration. The exact core microarchitecture names should be confirmed from a trusted SoC specification or kernel topology data before assigning Cortex model names.
+
+### Touchscreen and input
+
+- Touchscreen input name: `sec_touchscreen`
+- Input sysfs path: `/devices/platform/13870000.i2c/i2c-9/9-0049/input/input1`
+- I²C controller: `13870000.i2c`
+- I²C bus: 9
+- I²C address: `0x49`
+- Input handler: `event1`
+
+Other registered input devices include accelerometer, significant-motion detector, tilt, step counter, step detector, grip sensor, codec headset events, and GPIO keys. The touchscreen driver source and exact controller variant still require confirmation.
+
+### Storage
+
+- Main eMMC block device: `mmcblk0`
+- Reported size: 30,535,680 blocks (512-byte sectors), approximately 14.56 GiB.
+- Partitions `mmcblk0p1` through `mmcblk0p33` are present.
+- eMMC boot areas `mmcblk0boot0`, `mmcblk0boot1`, and `mmcblk0rpmb` are also present.
+- The running boot arguments identify `/dev/mmcblk0p25` as the root device.
+
+Partition names, filesystem types, and safe update/boot partition roles have not been established by this report. Do not write to any partition as part of this research.
+
+### Kernel
+
+Runtime `uname -a` reports:
+
+`Linux localhost 4.4.177 #3 SMP PREEMPT Wed Sep 7 19:27:18 PDT 2022 armv8l`
+
+This is the currently running kernel, not necessarily the exact kernel version/source revision intended for the HakiOS platform work.
+
+## Updated research status
+
+- Confirmed: live device-tree cell counts (2 address cells, 1 size cell).
+- Confirmed: live initrd start/end properties and their decoded values.
+- Confirmed: bootargs framebuffer address matches the `exynos,dpu_fb_handover` reserved node.
+- Confirmed: DECON framebuffer sysfs path and 1200x1920, 32-bpp mode.
+- Confirmed: Mali platform device at `0x11500000`.
+- Confirmed: touchscreen I²C location, eMMC block device, and running Linux 4.4.177 kernel.
+- Still unknown: actual framebuffer pixel channel format, stride, and complete controller state.
+- Still unknown: exact Mali model/driver ABI, exact touchscreen controller variant, and safe UEFI entry/boot protocol.
+- No SM-T510 UEFI firmware or flashable HakiOS image has been created.
