@@ -63,3 +63,13 @@ parent/rate configuration. HakiOS must implement or reuse a proper clock
 controller backend before touching this register. The new
 `drivers/scsc/exynos7904_i2c4_clock_map.h` is a read-only reference map,
 not an enabled clock driver.
+
+
+### QCH expiry field correction
+
+Samsung's Exynos7885 SFR access table shows the I2C4 QCH register also
+has an expiry-value field at bits 16..25 (10 bits). The earlier short map
+listed only ENABLE and CLOCK_REQ; that was incomplete. The map header now
+includes the expiry field and a pure value-builder for host-side
+verification. It does not perform MMIO writes or implement the complete
+Samsung clock-framework handshake.
