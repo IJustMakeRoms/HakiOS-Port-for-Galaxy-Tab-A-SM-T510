@@ -8,8 +8,8 @@ int main(void)
     uint32_t value = 0;
 
     /* INTID 89, source CPU 3, and additional acknowledge bits. */
-    assert(hakios_gicv2_iar_intid(0x1c59u) == 89u);
-    assert(hakios_gicv2_iar_source_cpu(0x1c59u) == 3u);
+    assert(hakios_gicv2_iar_intid(0x0c59u) == 89u);
+    assert(hakios_gicv2_iar_source_cpu(0x0c59u) == 3u);
     assert(hakios_gicv2_eoir_token(0x1c59u) == 0x1c59u);
 
     assert(!hakios_gicv2_iar_is_spurious(1019u));
@@ -18,7 +18,7 @@ int main(void)
 
     /* SGI 1 to CPU interfaces 0 and 2. */
     assert(hakios_gicv2_sgir_value(1u, 0x05u, 0u, &value));
-    assert(value == 0x00000005u + 1u);
+    assert(value == 0x00050001u);
 
     /* SGI 0 broadcast to all other CPUs. */
     assert(hakios_gicv2_sgir_value(0u, 0u, 1u, &value));
