@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include "exynos7904_gicv2_spi_plan.h"
 
 /*
  * Samsung Exynos7885 DTS represents GPA0's eight individual wakeup lines
@@ -36,6 +37,24 @@ static inline bool
 exynos7904_fts_gic_intid(uint32_t *intid)
 {
     return exynos7904_gpa0_gic_intid(EXYNOS7904_FTS_IRQ_GPIO_PIN, intid);
+}
+
+/*
+ * Bridge the DTS-derived parent SPI to the existing GICv2 plan builder.
+ * The caller supplies trigger mode, target CPU mask and priority from the
+ * validated HakiOS interrupt policy. This function performs no MMIO.
+ */
+static inline bool
+exynos7904_fts_gic_spi_plan(uint32_t implemented_last,
+                            uint8_t cpu_target_mask, uint8_t priority,
+                            bool edge_triggered,
+                            struct hakios_gicv2_spi_plan *plan)
+{
+    uint32_t intid;
+    return exynos7904_fts_gic_intid(&intid) &&
+        hakios_gicv2_spi_make_plan(intid, implemented_last,
+                                   cpu_target_mask, priority,
+                                   edge_triggered, plan);
 }
 
 #endif
