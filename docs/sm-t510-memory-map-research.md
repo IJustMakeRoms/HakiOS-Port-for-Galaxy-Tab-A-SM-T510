@@ -69,7 +69,6 @@ Use read-only information from the running tablet and its existing boot images t
 - Not confirmed: Samsung S-Boot memory handoff for an independent UEFI stage.
 - No SM-T510 UEFI firmware or flashable HakiOS image has been created.
 
-
 ## Live device-tree evidence collected from the running SM-T510
 
 On 2026-12-26, the running Android system exposed:
@@ -89,7 +88,7 @@ The user read the `reg` properties directly from the live tree. The byte sequenc
 
 Total described RAM: 2,013 MiB. There is a 35 MiB gap between the two ranges (`0xBDD00000` to `0xC0000000`). This is the live Linux device-tree memory description, not independent confirmation of every DRAM chip-select or the original S-Boot handoff.
 
-### Live reserved-memory ranges
+### Live fixed reserved-memory ranges
 
 | Node | Base | Size | End (exclusive) |
 |---|---:|---:|---:|
@@ -103,8 +102,24 @@ Total described RAM: 2,013 MiB. There is a 35 MiB gap between the two ranges (`0
 | `tima_region@0xB8000000` | `0xB8000000` | `0x00200000` (2 MiB) | `0xB8200000` |
 | `wifibt_if` | `0xE9000000` | `0x00400000` (4 MiB) | `0xE9400000` |
 
-These entries are reported by the live tree. Their exact reservation semantics, flags (including any `no-map` properties), ownership, and lifetime have not yet been inspected. Do not assume every range is available to a future UEFI payload or safe to overwrite.
+The live properties for `cp_ram_logging` and `modem_if` both report `status = "disabled"`. Their `reg` values are still present in the tree, but the nodes are marked disabled and must not be treated as active reservations without further evidence.
+
+### Live dynamic reserved-memory pool requests
+
+The user also read the properties of the dynamic reserved-memory nodes. Device-tree integer properties are big-endian. The decoded values are:
+
+| Node | Requested size | Alignment | Additional properties |
+|---|---:|---:|---|
+| `btabox_rmem` | `0x00400000` (4 MiB) | Not reported | `size` only |
+| `crypto` | `0x02000000` (32 MiB) | `0x00400000` (4 MiB) | `ion,reusable` |
+| `video_frame` | `0x07800000` (120 MiB) | `0x00400000` (4 MiB) | `ion,reusable`, `ion,secure` |
+| `video_scaler` | `0x03800000` (56 MiB) | `0x00400000` (4 MiB) | `ion,reusable`, `ion,secure` |
+| `video_stream` | `0x04800000` (72 MiB) | `0x00400000` (4 MiB) | `ion,reusable`, `ion,secure`; `alloc-ranges` |
+
+The `video_stream` `alloc-ranges` property decodes as base `0x80000000`, size `0x80000000` (a 2 GiB permitted allocation window ending at `0x100000000`). This is an allocation constraint, not a statement that the whole range is free.
+
+The empty `ion,reusable` and `ion,secure` properties are boolean flags. They are not the standard `reusable` or `no-map` reserved-memory properties. The requested sizes and flags do not reveal the final physical base selected for each dynamic pool. Do not add these pool sizes to the fixed map as though they were extra DRAM, and do not assume they are safe for HakiOS to occupy. In particular, secure video pools must be treated as unavailable unless their ownership and lifetime are established.
 
 ### Next read-only checks
 
-Inspect the raw properties of `/proc/device-tree/#address-cells`, `#size-cells`, `/proc/device-tree/reserved-memory/#address-cells`, `/proc/device-tree/reserved-memory/#size-cells`, and each reserved-memory node's `no-map`, `reusable`, `compatible`, and `status` properties. Also inspect `/proc/device-tree/chosen` for boot arguments and initrd bounds if present. Do not write to any partition.
+Read the raw values of the root and reserved-memory `#address-cells` and `#size-cells` properties to confirm the cell encoding. Then inspect each dynamic node's `compatible`, and inspect `/proc/device-tree/chosen` for boot arguments and initrd bounds if present. Do not write to any partition.
