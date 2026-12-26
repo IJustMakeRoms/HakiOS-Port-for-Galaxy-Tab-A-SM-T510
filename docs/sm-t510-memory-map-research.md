@@ -68,3 +68,43 @@ Use read-only information from the running tablet and its existing boot images t
 - Not confirmed: total DRAM base/size or complete reserved-memory map.
 - Not confirmed: Samsung S-Boot memory handoff for an independent UEFI stage.
 - No SM-T510 UEFI firmware or flashable HakiOS image has been created.
+
+
+## Live device-tree evidence collected from the running SM-T510
+
+On 2026-12-26, the running Android system exposed:
+
+- `/proc/device-tree` -> `/sys/firmware/devicetree/base`
+- `/sys/firmware/fdt` exists and is 151,837 bytes.
+- The live tree contains `memory@80000000`, `memory@C0000000`, and `reserved-memory`.
+
+The user read the `reg` properties directly from the live tree. The byte sequences are 12 bytes each and decode as two 32-bit address cells followed by one 32-bit size cell (the root tree's `#address-cells` and `#size-cells` should still be read directly to document the encoding conclusively).
+
+### Live memory ranges
+
+| Node | Base | Size | End (exclusive) |
+|---|---:|---:|---:|
+| `memory@80000000` | `0x80000000` | `0x3DD00000` (989 MiB) | `0xBDD00000` |
+| `memory@C0000000` | `0xC0000000` | `0x40000000` (1,024 MiB) | `0x100000000` |
+
+Total described RAM: 2,013 MiB. There is a 35 MiB gap between the two ranges (`0xBDD00000` to `0xC0000000`). This is the live Linux device-tree memory description, not independent confirmation of every DRAM chip-select or the original S-Boot handoff.
+
+### Live reserved-memory ranges
+
+| Node | Base | Size | End (exclusive) |
+|---|---:|---:|---:|
+| `abox_rmem@0xE9400000` | `0xE9400000` | `0x00400000` (4 MiB) | `0xE9800000` |
+| `cp_ram_logging` | `0xFDC00000` | `0x02000000` (32 MiB) | `0xFFC00000` |
+| `framebuffer@0xEC000000` | `0xEC000000` | `0x01400000` (20 MiB) | `0xED400000` |
+| `gnss_if` | `0xFFC00000` | `0x00040000` (256 KiB) | `0xFFC40000` |
+| `modem_if` | `0xF5400000` | `0x08800000` (136 MiB) | `0xFDC00000` |
+| `sec_debug_magic` | `0x80000000` | `0x00001000` (4 KiB) | `0x80001000` |
+| `seclog_mem` | `0xC0000000` | `0x00080000` (512 KiB) | `0xC0080000` |
+| `tima_region@0xB8000000` | `0xB8000000` | `0x00200000` (2 MiB) | `0xB8200000` |
+| `wifibt_if` | `0xE9000000` | `0x00400000` (4 MiB) | `0xE9400000` |
+
+These entries are reported by the live tree. Their exact reservation semantics, flags (including any `no-map` properties), ownership, and lifetime have not yet been inspected. Do not assume every range is available to a future UEFI payload or safe to overwrite.
+
+### Next read-only checks
+
+Inspect the raw properties of `/proc/device-tree/#address-cells`, `#size-cells`, `/proc/device-tree/reserved-memory/#address-cells`, `/proc/device-tree/reserved-memory/#size-cells`, and each reserved-memory node's `no-map`, `reusable`, `compatible`, and `status` properties. Also inspect `/proc/device-tree/chosen` for boot arguments and initrd bounds if present. Do not write to any partition.
