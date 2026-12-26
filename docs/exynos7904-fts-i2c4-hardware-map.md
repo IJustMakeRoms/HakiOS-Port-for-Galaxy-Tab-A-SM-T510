@@ -88,3 +88,25 @@ and field positions for review and host tests. It deliberately does not
 write the registers. The remaining integration must preserve unrelated
 pins in each shared register and use verified MMIO mapping, locking and
 read-modify-write semantics before any hardware configuration.
+
+
+## Touchscreen interrupt GPIO (ALIVE GPA0-0)
+
+The touchscreen DTS node assigns `stm,irq_gpio = <&gpa0 0 0>` and
+configures the pin with `attn_irq`: GPA0-0, function 0xf (external
+interrupt), no pull. The ALIVE pin controller is at `0x11CB0000`.
+The Exynos7885 pin-bank table places GPA0 at offset `0x40`, so its
+GPIO bank registers follow the same CON/DAT/PUD/DRV layout at
+`0x11CB0040` through `0x11CB004c`.
+
+The GPA0 node is an interrupt controller with an 8-pin linear domain.
+The Samsung driver creates a GPIO-to-virtual-IRQ mapping for GPA0-0;
+therefore the touchscreen IRQ is **not** a fixed GIC IRQ number to
+hardcode. HakiOS must implement the ALIVE EINT parent handling, pin
+mapping, trigger configuration and interrupt acknowledge path before
+the ST FTS driver can receive events. The DTS `stm,irq_type = <8200>`
+is retained as vendor metadata and is not translated here into a
+hardware trigger value.
+
+This map is descriptive only. It performs no MMIO writes and does not
+claim that touchscreen interrupts work.
