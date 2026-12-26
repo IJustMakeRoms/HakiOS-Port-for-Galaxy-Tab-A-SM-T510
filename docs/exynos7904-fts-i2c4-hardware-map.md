@@ -45,3 +45,21 @@ helper and cannot be used as-is for Exynos GPP4. A real port needs:
 No MMIO has been written and no bus transaction has been attempted by
 this documentation change. Addresses and signal mapping must be checked
 against the final merged DTB and board revision before enabling writes.
+
+
+## I2C4 clock-gate register reference
+
+The Exynos7885 CMUCAL SFR table defines the PERI SFR block at
+`0x10010000`. Its `QCH_CON_LBLK_PERIC_QCH_I2C4` register is at
+offset `0x3028`, giving physical address `0x10013028`. The matching
+SFR access definitions place `ENABLE` at bit 0 and `CLOCK_REQ` at
+bit 1. The clock-framework declaration connects `GATE_I2C4` to this
+QCH and names `UMUX_CLKCMU_PERI_BUS` as its parent. The I2C4 device
+tree also requests `clk_peric_i2c4` as its rate clock.
+
+These values identify the register, but do not establish a safe standalone
+write sequence. The Samsung clock framework handles the QCH handshake and
+parent/rate configuration. HakiOS must implement or reuse a proper clock
+controller backend before touching this register. The new
+`drivers/scsc/exynos7904_i2c4_clock_map.h` is a read-only reference map,
+not an enabled clock driver.
