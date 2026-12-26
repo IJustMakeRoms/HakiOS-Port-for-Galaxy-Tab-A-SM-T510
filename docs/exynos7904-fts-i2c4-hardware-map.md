@@ -73,3 +73,18 @@ listed only ENABLE and CLOCK_REQ; that was incomplete. The map header now
 includes the expiry field and a pure value-builder for host-side
 verification. It does not perform MMIO writes or implement the complete
 Samsung clock-framework handshake.
+
+
+## Exynos TOP GPIO map for touchscreen I2C4
+
+The board DTS places the TOP pin controller at `0x139B0000`. The
+Exynos7885 pinctrl driver maps GPP4 as a six-pin bank at offset `0x0a0`.
+The I2C4 pinctrl group selects GPP4-1 and GPP4-0, alternate function 2,
+pull setting 3 (pull-up), drive setting 0. The bank's standard register
+layout is CON/DAT/PUD/DRV at offsets 0x0/0x4/0x8/0xc from its bank base.
+
+The new `drivers/scsc/exynos7904_i2c4_gpio_map.h` records those addresses
+and field positions for review and host tests. It deliberately does not
+write the registers. The remaining integration must preserve unrelated
+pins in each shared register and use verified MMIO mapping, locking and
+read-modify-write semantics before any hardware configuration.
