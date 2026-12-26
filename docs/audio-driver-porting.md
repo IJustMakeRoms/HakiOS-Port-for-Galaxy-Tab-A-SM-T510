@@ -1,60 +1,39 @@
-# SM-T510 audio driver porting status
+# SM-T510 audio support scope
 
-## Scope
+## User-selected scope
 
-The audio target for this device is:
-- Built-in tablet speakers
-- Wired headphone output, if the hardware exposes a supported analogue or digital audio path
+HakiOS audio support for the Samsung Galaxy Tab A SM-T510 is **wireless/Bluetooth audio only**.
 
-Bluetooth and other wireless audio are out of scope.
+Included:
+- Bluetooth audio output to wireless headphones and speakers.
+- Bluetooth audio input where the controller, profiles, and HakiOS stack support it.
 
-## Confirmed device evidence
+Explicitly excluded:
+- Built-in tablet speakers.
+- Wired headphone output.
+- Other wired audio output.
 
-The live SM-T510 device tree contains an Exynos audio reserved-memory node:
+This scope supersedes earlier project notes that prioritised the built-in speakers or wired headphones.
 
-- Node: `abox_rmem@0xE9400000`
-- Compatible: `exynos,abox_rmem`
-- Base: `0xE9400000`
-- Size: `0x00400000` (4 MiB)
+## Important architecture distinction
 
-This confirms an Exynos audio-related reserved-memory region. It does **not** identify the audio codec, amplifier, bus topology, clocks, pin configuration, DSP firmware interface, or speaker routing.
+Bluetooth audio does not require enabling the tablet's built-in speaker path. The Exynos ABOX/COD3035X Linux audio sources documented in `exynos7904-audio-driver-source-map.md` describe the onboard audio subsystem; they are useful reference material but are **not** the priority for the selected Bluetooth-only scope.
 
-The Android kernel and device tree are the next source of evidence for those details. The reserved-memory node alone is not a usable audio driver.
+Bluetooth audio still needs:
+1. Identification of the SM-T510 Bluetooth controller, host transport, firmware, and power/reset sequence.
+2. A working HakiOS/XNU Bluetooth controller transport and HCI integration.
+3. Bluetooth audio profile support, including A2DP playback and any supported input profile.
+4. An audio data path and routing from HakiOS to the Bluetooth profile/transport.
+5. Pairing, playback, pause/resume, disconnect, and reconnect tests on the actual SM-T510.
 
-## HakiOS driver compatibility audit
+Linux drivers are hardware references, not drop-in HakiOS drivers.
 
-HakiOS currently has audio driver sources under `drivers/audio/`, including:
-- `hakios.audio.c`
-- `hakios.adsp.c`
-- `hakios.speaker.c`
-- `hakios.sound.c`
-- `hakios.guard.c`
-- `hakios.mic.c`
-- `hakios.virtio_sound.c`
+## Current status
 
-The current `hakios.adsp.c` and `hakios.speaker.c` source comments identify their implementation as specific to the Qualcomm-based POCO X5 Pro (redwood). They rely on that phone's Qualcomm audio DSP/LPASS, TrustZone firmware-loading path, I2C topology, and Awinic AW88261 speaker amplifiers.
+- [x] Bluetooth audio selected as the only audio output scope.
+- [ ] Identify exact SM-T510 Bluetooth controller and transport.
+- [ ] Port and test SM-T510 Bluetooth controller support.
+- [ ] Implement Bluetooth audio profiles and playback.
+- [ ] Build and test wireless audio on the actual SM-T510.
 
-Those assumptions have not been shown to match the Samsung SM-T510 / Exynos 7904. These files must **not** be enabled or copied as an SM-T510 driver without a separate hardware port and verification. The VirtIO audio driver is for QEMU, not the tablet's physical speakers.
-
-Reference HakiOS sources:
-- https://github.com/wintrymichi/hackios/tree/main/drivers/audio
-- https://github.com/wintrymichi/hackios/blob/main/drivers/audio/conf
-- https://github.com/wintrymichi/hackios/blob/main/drivers/audio/hakios.adsp.c
-- https://github.com/wintrymichi/hackios/blob/main/drivers/audio/hakios.speaker.c
-
-## Implementation status
-
-**Status: not implemented; hardware research only.**
-
-No SM-T510-compatible HakiOS audio driver is included by this document. No audio config option is enabled for this device.
-
-Before writing a native driver, identify from the SM-T510's own kernel source and device tree:
-1. Exynos ABOX/audio-DSP integration and its supported firmware/boot protocol.
-2. Audio codec and speaker amplifier part numbers.
-3. I2S/TDM interface, clocks, GPIO/pinctrl, regulators, and I2C addresses.
-4. Speaker and wired-headphone routing, including required amplifier/codec initialization.
-5. Any required calibration or firmware, and its redistribution/licensing constraints.
-
-Then implement the HakiOS/XNU-side driver against those verified details and test it without risking the device's boot partitions.
-
-**Do not treat Linux Kconfig symbols or Linux ASoC drivers as drop-in HakiOS drivers.** They are useful hardware references, but HakiOS needs its own compatible driver implementation.
+**No working HakiOS Bluetooth or Bluetooth-audio driver is claimed yet.**
