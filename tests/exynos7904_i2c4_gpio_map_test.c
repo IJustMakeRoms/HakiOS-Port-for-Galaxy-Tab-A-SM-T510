@@ -1,0 +1,18 @@
+#include <assert.h>
+#include <stdio.h>
+#include "drivers/scsc/exynos7904_i2c4_gpio_map.h"
+
+int main(void)
+{
+    assert(EXYNOS7904_GPP4_CON == 0x139B00A0u);
+    assert(EXYNOS7904_GPP4_DAT == 0x139B00A4u);
+    assert(EXYNOS7904_GPP4_PUD == 0x139B00A8u);
+    assert(EXYNOS7904_GPP4_DRV == 0x139B00ACu);
+    assert(EXYNOS7904_GPP4_PIN_COUNT == 6u);
+    assert(EXYNOS7904_GPP4_I2C_SDA_PIN == 0u);
+    assert(EXYNOS7904_GPP4_I2C_SCL_PIN == 1u);
+    assert(EXYNOS7904_GPIO_CON_SHIFT(1u) == 4u);
+    assert(EXYNOS7904_GPIO_PUD_SHIFT(1u) == 2u);
+    puts("Exynos GPP4 GPIO map constants: OK");
+    return 0;
+}
