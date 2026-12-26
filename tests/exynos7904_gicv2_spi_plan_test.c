@@ -28,7 +28,7 @@ int main(void)
     assert(hakios_gicv2_spi_make_plan(318u, 1019u, 0x01u, 0x80u,
                                       false, &p));
     assert(p.config_value == 0u);
-    assert(p.target_value == 0x00000001u);
+    assert(p.target_value == 0x00010000u);
 
     assert(!hakios_gicv2_spi_make_plan(31u, 1019u, 1u, 0x80u,
                                        false, &p));
