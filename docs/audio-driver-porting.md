@@ -1,57 +1,66 @@
 # SM-T510 built-in speaker audio port
 
-## Selected scope
+## Target
 
-The current target is **built-in tablet speaker playback** on the Samsung Galaxy Tab A SM-T510 (gta3xlwifi, Exynos 7904). Bluetooth and wired-headphone output are not part of this task unless requested separately.
+Samsung Galaxy Tab A 10.1 (2019), SM-T510 / gta3xlwifi, Exynos 7904. Current requested scope: built-in left/right speakers only. Bluetooth and wired-headphone output are outside this task.
 
-## Confirmed device-specific Linux reference
+## Correct speaker hardware path
 
-The SM-T510 kernel defconfig selects:
+The device-specific board overlay is `arch/arm64/boot/dts/exynos/dtbo/exynos7904-gta3xlwifi_common.dtsi` in the SM-T510 kernel repository, audited at commit `18ac31143afefd3225e46410179091c01ce29d0f`.
+
+It identifies the physical speaker path as:
 
 ```
-CONFIG_SND_SOC_SAMSUNG_EXYNOS7885=y
-CONFIG_SND_SOC_SAMSUNG_EXYNOS7885_COD3035_MULTI=y
-CONFIG_SND_SOC_SAMSUNG_ABOX=y
-CONFIG_SND_SOC_COD3035X=y
+HakiOS PCM sink
+    -> Exynos ABOX RDMA playback
+    -> ABOX UAIF3 (DAI index 16)
+    -> left/right NXP TFA98xx speaker amplifiers
+    -> built-in speakers
 ```
 
-Relevant source files in the SM-T510 kernel tree:
+Board-overlay facts:
+- `sound-dai = <&abox 16>` is the CPU DAI for `uaif@3`.
+- The codec side of UAIF3 is `<&tfa98xx_r 0 &tfa98xx_l 0>`.
+- Right amplifier: `nxp,tfa98xx`, I2C3 address `0x34`.
+- Left amplifier: `nxp,tfa98xx`, I2C3 address `0x35`.
+- DAPM routes connect both amplifier playback widgets to `ABOX UAIF3 Playback` and the `SPK` endpoint.
+- The same overlay defines a separate COD3035X codec under the Exynos SPEEDY controller at address `0x03`; it is not the pair of speaker power amplifiers.
 
-- `sound/soc/samsung/abox/` — Exynos ABOX controller and playback DMA.
-- `sound/soc/samsung/exynos7885_cod3035_multi.c` — device-family machine/routing driver.
-- `sound/soc/codecs/cod3035x.c` and `cod3035x.h` — COD3035X codec control.
+The SoC device tree describes the Exynos 7885-family ABOX SFR window at `0x14A50000`, with RDMA windows beginning at `0x14A51000). This is a source-tree reference, not yet a verified HakiOS MMIO mapping for the tablet. The board overlay and live DT still need to be reconciled before any register writes.
 
-These Linux ALSA/ASoC files are hardware references only. They cannot be compiled unchanged into HakiOS/XNU.
+## HakiOS interfaces and reference
 
-## HakiOS reference inspected
+HakiOS exposes `hakios_audio_sink_t` through `hakios_audio_set_sink()`. The sink receives interleaved stereo signed 16-bit PCM at 48 kHz and must not block. The driver must therefore feed a DMA ring asynchronously and report only frames it can accept.
 
-Scion's HakiOS source contains `drivers/audio/abox/hakios.exynos_abox.c`, an Exynos ABOX playback implementation for the Galaxy S9 (Exynos 9810).
-
-It is **not a drop-in SM-T510 driver**. Its documented signal path is RDMA0 -> SPUS -> SIFS1 -> UAIF1 -> two MAX98512 amplifiers. Its register addresses, clocks, pin mux, power-domain sequence, memory assumptions, and amplifier hook are S9-specific. The SM-T510's configured codec is COD3035X, not MAX98512. Copying the S9 file or enabling its existing config would not establish SM-T510 speaker support and could access incorrect hardware.
-
-Reference:
+The closest existing HakiOS implementation is the Exynos ABOX driver for Galaxy S9 in:
 https://github.com/Scion-Project/scion-kernel/blob/main/drivers/audio/abox/hakios.exynos_abox.c
 
-## Required native port
+That file is an Exynos 9810 / Galaxy S9 implementation and is not safe to copy as a working SM-T510 driver. Its S9 clock, power-domain, pin, routing, DMA and amplifier setup must not be assumed to match Exynos 7904.
 
-The SM-T510 implementation must be device-specific and split into verified layers:
+## Required port layers
 
-1. **ABOX platform layer:** establish SM-T510 ABOX register base, power domain, ACPM/clock control, interrupt routing, pin mux, and DMA/IOMMU behaviour from the SM-T510 device tree and matching kernel source.
-2. **Playback engine:** port the ABOX RDMA playback path, buffer ownership, cache maintenance, DMA addressing, start/stop sequencing, and completion handling to XNU.
-3. **COD3035X codec:** implement its actual control transport, power supplies, reset/enable sequencing, register setup, and speaker DAPM/routing sequence. The Linux codec source uses Samsung-specific power/management interfaces; a generic I2C register writer is not enough.
-4. **HakiOS audio sink:** connect the verified playback engine to HakiOS's `hakios_audio_sink_t` interface and its 48 kHz stereo signed 16-bit PCM stream.
-5. **Hardware validation:** first perform a conservative codec identification/read-only probe, then a muted playback-path test, then low-level test tone and normal audio. Verify no underruns, overcurrent, thermal faults, or unexpected register readbacks.
+1. **SM-T510 ABOX platform:** map and validate the correct SFR/RDMA windows, power domain, clocks, pinctrl, interrupt path and SysMMU/IOMMU mode from the SM-T510 device tree and kernel source.
+2. **RDMA playback:** implement the ring buffer, DMA addressability/cache rules, descriptor/register programming, start/stop order, pointer accounting and underrun handling in XNU.
+3. **UAIF3 serial link:** configure the board's actual UAIF3 format, sample width, channel count, bit clock and master/slave relationship. Do not copy S9 UAIF1 values.
+4. **Two TFA98xx amplifiers:** implement I2C3 access for addresses 0x34 and 0x35, identify each chip, load the correct board/container profile and apply safe power, mute, fault-monitor and volume sequencing. The generic `nxp,tfa98xx` compatible does not establish the exact silicon revision or provide the required firmware/profile data by itself.
+5. **HakiOS sink:** connect the verified DMA engine to `hakios_audio_sink_t`, with a bounded ring and non-blocking producer.
+6. **Validation:** read-only identity/fault checks first, then muted link validation, then low-level test audio, followed by sustained playback and thermal/fault monitoring.
+
+## Separate COD3035X path
+
+The overlay also declares `codec,cod3035x` under `speedy@11CE0000`, with `reg = <0x03>`. The Linux codec driver accesses it through Samsung ACPM's CODECA endpoint (`ACPM_ADDR_CODECA = 0x07`), not generic I2C. This codec is relevant to the wider audio system, but it is not the pair of UAIF3 speaker amplifiers. Do not substitute COD3035X register writes for TFA98xx speaker control.
 
 ## Current implementation status
 
-- [x] Confirmed SM-T510 Exynos ABOX + COD3035X Linux configuration.
-- [x] Located SM-T510 ABOX RDMA, machine-driver, and COD3035X source files.
-- [x] Located an existing HakiOS Exynos ABOX implementation for Galaxy S9.
-- [x] Audited why the S9 implementation is not directly compatible with SM-T510.
-- [ ] Verify SM-T510 ABOX register map, clocks, interrupts, and power sequence for XNU.
-- [ ] Implement SM-T510 ABOX playback engine.
-- [ ] Implement COD3035X codec and speaker routing.
-- [ ] Connect the sink to HakiOS audio.
-- [ ] Build and test on the actual SM-T510.
+- [x] Identified the actual SM-T510 speaker path: ABOX UAIF3 -> two NXP TFA98xx amplifiers.
+- [x] Identified amplifier bus and addresses: I2C3 0x34 (right), 0x35 (left).
+- [x] Identified UAIF3 DAI index 16 and speaker DAPM routes.
+- [x] Separated the COD3035X SPEEDY codec from the speaker-amplifier path.
+- [x] Located HakiOS's S9 ABOX implementation as an architectural reference only.
+- [ ] Verify live SM-T510 ABOX/UAIF3 MMIO, clocks, pins and DMA/IOMMU behaviour for HakiOS.
+- [ ] Implement and build the Exynos 7904 ABOX/RDMA/UAIF3 driver.
+- [ ] Implement I2C3 TFA98xx control and obtain/validate the correct left/right amplifier profiles.
+- [ ] Connect the driver to HakiOS audio sink.
+- [ ] Test playback on the actual SM-T510.
 
-**No SM-T510 HakiOS speaker driver has been implemented or tested yet. No working audio is claimed.** Do not flash or enable the S9 driver as a substitute.
+**This is a hardware-specific port map, not a completed driver. No working HakiOS speaker output is claimed and no untested driver should be enabled or flashed.**
