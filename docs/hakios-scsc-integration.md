@@ -64,3 +64,27 @@ The Bluetooth output milestone is complete only after real headphones receive co
 - [ ] Implement and validate the actual Darwin Bluetooth audio route and A2DP playback.
 
 **No working SM-T510 HakiOS Bluetooth driver or wireless audio playback is claimed by this document.**
+
+
+## Audio data-path contract (verified source interfaces)
+
+The HakiOS audio interface in `userland/src/hakios.audio.h` defines one fixed output format:
+
+- 48,000 frames/second.
+- Stereo, signed 16-bit little-endian PCM.
+- Four bytes per audio frame.
+- The kernel offers frames to a registered `hakios_audio_sink_t` callback. The callback runs in the audio writer's thread and must not block; it returns the number of frames accepted.
+
+This is a PCM source interface, not a Bluetooth audio transport. It does not perform A2DP negotiation, SBC encoding, RTP packetization, L2CAP channel management, or HCI ACL transmission.
+
+The SM-T510 Linux SCSC source confirms a separate Bluetooth audio integration point: `scsc_bt_module.c` owns a `scsc_bt_audio_driver` and `scsc_bt_audio` instance, maps the ABOX shared-memory area, and probes/removes the audio bridge with the Bluetooth service. This is evidence of Samsung's hardware-side audio bridge, not a drop-in XNU driver or proof that HakiOS can send audio to headphones.
+
+Therefore the complete wireless playback path still needs all of these verified pieces:
+
+1. A working SCSC/MIF HCI transport and Darwin Bluetooth host stack.
+2. A Darwin Bluetooth audio profile/route that selects the connected headphones.
+3. A compatible A2DP source implementation, including codec negotiation and SBC encoding where negotiated.
+4. Packetization and timely ACL/L2CAP delivery over the SCSC HCI transport.
+5. A bounded, non-blocking PCM-to-A2DP queue so the HakiOS audio writer never stalls.
+
+A pairing-only milestone is not an audio milestone. Completion means audible continuous playback through the user's JBL headphones, followed by pause/resume and reconnect testing on the actual SM-T510.
