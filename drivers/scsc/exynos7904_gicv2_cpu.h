@@ -13,6 +13,7 @@
 #define HAKIOS_GICV2_SPURIOUS_ID 1023u
 #define HAKIOS_GICV2_SGI_COUNT 16u
 #define HAKIOS_GICV2_SGIR_TARGET_MASK 0xffu
+#define HAKIOS_GICV2_SGIR_TARGET_SHIFT 16u
 #define HAKIOS_GICV2_SGIR_FILTER_SHIFT 24u
 #define HAKIOS_GICV2_SGIR_SGI_SHIFT 0u
 
@@ -56,7 +57,7 @@ hakios_gicv2_sgir_value(uint32_t sgi, uint32_t target_list,
         return false;
 
     *value = (sgi << HAKIOS_GICV2_SGIR_SGI_SHIFT) |
-             (target_list & HAKIOS_GICV2_SGIR_TARGET_MASK) |
+             ((target_list & HAKIOS_GICV2_SGIR_TARGET_MASK) << HAKIOS_GICV2_SGIR_TARGET_SHIFT) |
              (target_filter << HAKIOS_GICV2_SGIR_FILTER_SHIFT);
     return true;
 }
