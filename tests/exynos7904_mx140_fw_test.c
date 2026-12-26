@@ -9,6 +9,9 @@
 int main(void)
 {
     char path[128];
+    const unsigned char image[] = { 0x4du, 0x58u, 0x31u, 0x34u };
+    unsigned char destination[8] = { 0u };
+    uint32_t staged_size = 0u;
     const struct hakios_mx140_fw_suffix *suffix;
 
     assert(strcmp(HAKIOS_MX140_FW_DEFAULT_VARIANT, "mx140") == 0);
@@ -50,6 +53,24 @@ int main(void)
     assert(!hakios_mx140_fw_build_path("/system\\etc", "mx140", 0u,
                                        path, sizeof(path)));
 
-    puts("MX140 firmware lookup helper tests passed.");
+    assert(hakios_mx140_fw_stage(image, sizeof(image), destination,
+                                 sizeof(destination), &staged_size));
+    assert(staged_size == sizeof(image));
+    assert(memcmp(image, destination, sizeof(image)) == 0);
+
+    staged_size = 77u;
+    assert(!hakios_mx140_fw_stage(image, sizeof(image), destination,
+                                  2u, &staged_size));
+    assert(staged_size == 77u);
+    assert(!hakios_mx140_fw_stage(NULL, sizeof(image), destination,
+                                  sizeof(destination), &staged_size));
+    assert(!hakios_mx140_fw_stage(image, 0u, destination,
+                                  sizeof(destination), &staged_size));
+    assert(!hakios_mx140_fw_stage(image, sizeof(image), NULL,
+                                  sizeof(destination), &staged_size));
+    assert(!hakios_mx140_fw_stage(image, sizeof(image), destination,
+                                  sizeof(destination), NULL));
+
+    puts("MX140 firmware lookup/staging helper tests passed.");
     return 0;
 }
