@@ -80,3 +80,48 @@ The device defconfig points SCSC firmware lookup at `/system/etc/wifi` and selec
 - SCSC platform MIF driver: https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/drivers/misc/samsung/scsc/platform_mif_module.c
 - SCSC platform MIF implementation: https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/drivers/misc/samsung/scsc/platform_mif.c
 - Generic Exynos 7885 WLBT DTS reference (not assumed to be the active SM-T510 node): https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/arch/arm64/boot/dts/exynos/dtbo/exynos7885.dts
+
+
+## Follow-up: WLBT platform resource trace
+
+The device-tree build rules establish an important relationship:
+
+- The kernel builds `exynos/dtbo/exynos7885.dtb` as the base DTB.
+- It separately builds `exynos/dtbo/exynos7904-gta3xlwifi_eur_open_03.dtbo` and the EUR OPEN 04 overlay.
+- The EUR OPEN 03 board overlay includes `exynos7904-gta3xlwifi_common.dtsi` and `exynos7904-gta3xlwifi_eur_open_gpio_03.dtsi`.
+- The common and GPIO includes do not declare or replace a `scsc_wifibt` node. The base Exynos 7885 DTS therefore supplies the WLBT node unless another later overlay changes it.
+
+The base node at `scsc_wifibt@120c0000` declares:
+
+- R4 mailbox register window: `0x120c0000`, size `0x180`.
+- M4 mailbox register window: `0x120e0000`, size `0x180`.
+- Three named interrupts: `MBOX`, `ALIVE`, and `WDOG`, with GIC specifiers `<0 57 4>`, `<0 21 4>`, and `<0 286 4>`.
+- PMU syscon reference: `<&pmu_system_controller>`.
+- Compatible string: `samsung,scsc_wifibt`.
+
+The node's `status` property is commented out in the base DTS, so its effective enabled state must be established from the final merged DTB/DTBO, not inferred from the source fragment alone.
+
+## What the MIF driver actually requires
+
+The device kernel's `platform_mif_create()` implementation confirms that SCSC platform bring-up is substantially more than mapping one mailbox:
+
+- It obtains the shared-memory base and size from reserved-memory setup when `CONFIG_OF_RESERVED_MEM` is enabled; otherwise it requires `sharedmem-base` and `sharedmem-size` properties.
+- It maps the first mailbox memory resource and, for the Exynos 7885 platform build path, maps a second M4 mailbox resource.
+- It obtains three IRQ resources and requires the names `MBOX`, `ALIVE`, and `WDOG`.
+- It resolves the PMU syscon through `samsung,syscon-phandle`.
+- It uses Exynos secure-monitor/TZASC setup for WLBT shared DRAM access and PMU control paths for power, reset, start and reset sequencing.
+
+The device defconfig selects the SCSC 7885-family platform configuration and sets `CONFIG_SCSC_WLBT_CONFIG_PLATFORM="lassen_univ"`. It also enables the SCSC core, platform MIF, WLAN and Android WLAN integration. This identifies the software platform profile; it does not, by itself, identify the physical radio silicon or prove that the HakiOS port can reuse the firmware.
+
+## Porting consequence
+
+The next engineering unit is the **Exynos 7904 WLBT platform/MIF layer**, not the user-facing Wi-Fi network interface. HakiOS must first provide safe shared-memory allocation/mapping, mailbox MMIO, named interrupt handling, PMU/syscon access, reset/start sequencing and the required secure-world handoff. Only then can the SCSC firmware and WLAN service be brought up.
+
+Do not copy the generic base node into a new HakiOS device tree as a blind recipe. The source build relationship is now established, but the final merged DTB/DTBO and runtime resource values still need validation against the actual SM-T510 boot configuration. No register writes or firmware startup have been attempted.
+
+Additional source references:
+
+- Base DTB and board DTBO build rules: https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/arch/arm64/boot/dts/Makefile
+- Base WLBT node: https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/arch/arm64/boot/dts/exynos/dtbo/exynos7885.dts
+- SM-T510 EUR OPEN 03 overlay: https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/arch/arm64/boot/dts/exynos/dtbo/exynos7904-gta3xlwifi_eur_open_03.dts
+- SCSC MIF resource and power implementation: https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/drivers/misc/samsung/scsc/platform_mif.c
