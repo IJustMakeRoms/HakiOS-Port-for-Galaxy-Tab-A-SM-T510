@@ -170,7 +170,7 @@ The running tablet's `/proc/device-tree/chosen` contains `bootargs`, `linux,init
 
 - `linux,initrd-start`: bytes `89 00 00 00`, interpreted as `0x89000000`.
 - `linux,initrd-end`: bytes `89 04 5d a4`, interpreted as `0x89045DA4`.
-- Difference: `0x45DA4` bytes (279,972 bytes, approximately 273.4 KiB). The end address is treated as exclusive.
+- Difference: `0x45DA4` bytes (286,116 bytes, approximately 279.4 KiB). The end address is treated as exclusive.
 
 Selected boot arguments reported by the user:
 
