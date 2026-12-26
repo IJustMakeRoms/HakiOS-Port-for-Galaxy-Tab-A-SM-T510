@@ -30,18 +30,21 @@ from the complete SCSC core.
 
 ## Code added
 
-- `drivers/scsc/exynos7904_mx140_fw.h`: pure suffix table and bounded path
-  builder for `<base>/<variant><suffix>.bin`.
+- `drivers/scsc/exynos7904_mx140_fw.h`: pure suffix table, bounded path
+  builder, and bounded copy of an already-read image into caller-provided memory.
 - `tests/exynos7904_mx140_fw_test.c`: host tests for candidate order, path
   construction, invalid segments, invalid indices and short output buffers.
 
 The helper performs no filesystem access, image parsing, signature checking,
-memory allocation, shared-memory copy, cache maintenance, MMIO, SMC, or WLBT
-startup. It deliberately refuses path separators in the variant/suffix.
+memory allocation, cache maintenance, MMIO, SMC, or WLBT startup. Its staging
+routine only copies bytes supplied by a future file-reader into caller-provided
+memory after checking the size. It does not establish that the destination is
+reserved or visible to WLBT. It deliberately refuses path separators in the variant/suffix.
 
 ## What remains before firmware can load
 
 1. A HakiOS-supported, bounded file-read interface and lifetime/ownership rules.
+   The new staging helper can accept the bytes once that reader exists.
 2. Exact firmware and configuration files from a legally usable, matching
    SM-T510 stock firmware set. The binary blobs are not included here.
 3. A reviewed firmware image format/size check based on the matching SCSC
