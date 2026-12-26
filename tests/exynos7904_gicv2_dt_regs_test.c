@@ -25,7 +25,8 @@ main(void)
         0x1000u, 0u, 0x2000u, 0x1000u
     };
     const uint32_t overflow[] = {
-        0xffffffffu, 2u, 0x2000u, 0x1000u
+        0xffffffffu, 0xffffffffu, 0u, 1u,
+        0u, 0x00002000u, 0u, 0x00001000u
     };
     const uint32_t truncated[] = {0x1000u, 0x1000u, 0x2000u};
 
@@ -44,7 +45,7 @@ main(void)
     assert(hakios_gicv2_dt_parse_reg(with_optional_regions, 6u,
                                      1u, 1u, &out));
     assert(!hakios_gicv2_dt_parse_reg(zero_size, 4u, 1u, 1u, &out));
-    assert(!hakios_gicv2_dt_parse_reg(overflow, 4u, 1u, 1u, &out));
+    assert(!hakios_gicv2_dt_parse_reg(overflow, 8u, 2u, 2u, &out));
     assert(!hakios_gicv2_dt_parse_reg(truncated, 3u, 1u, 1u, &out));
     assert(!hakios_gicv2_dt_parse_reg(one_cell, 4u, 0u, 1u, &out));
     assert(!hakios_gicv2_dt_parse_reg(one_cell, 4u, 3u, 1u, &out));
