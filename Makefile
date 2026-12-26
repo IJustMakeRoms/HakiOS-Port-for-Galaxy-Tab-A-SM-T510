@@ -1,0 +1,26 @@
+CC ?= cc
+CFLAGS ?= -std=c11 -Wall -Wextra -Werror -pedantic
+BUILD_DIR ?= build/host-tests
+
+TESTS := \
+	exynos7904_gicv2_cpu_access_test \
+	exynos7904_gicv2_cpu_test \
+	exynos7904_gicv2_dispatch_test \
+	exynos7904_gicv2_irq_dispatch_test \
+	exynos7904_gicv2_regs_test \
+	exynos7904_gicv2_spi_plan_test \
+	exynos7904_gicv2_spi_registry_test \
+	exynos7904_mif_protocol_test
+
+.PHONY: test clean
+
+test: $(addprefix $(BUILD_DIR)/,$(TESTS))
+	@set -e; for test_bin in $^; do echo "RUN $$test_bin"; "$$test_bin"; done
+	@echo "All host helper tests passed."
+
+$(BUILD_DIR)/%: tests/%.c
+	@mkdir -p $(BUILD_DIR)
+	$(CC) $(CFLAGS) -I. $< -o $@
+
+clean:
+	rm -rf $(BUILD_DIR)
