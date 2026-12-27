@@ -126,3 +126,46 @@ Engineering decision: do not port the `0x14860070 = 0x1281` write yet. The next 
 ## Revised display handoff assessment
 
 Confirmed at shared-SoC-source level: DPU base `0x14860000`, DECON window size `0x10000`, separate IDMA windows, `pd_dispaud`, and frame-start SPI 114. Not confirmed for exact SM-T510 runtime: register map revision, display controller state at handoff, panel/DSI timing, and whether the framebuffer remains scanout-active when HakiOS starts. Keep the framebuffer reuse path as the preferred low-risk investigation; avoid reinitializing DECON until the exact vendor register map is recovered.
+
+
+## Exact SM-T510 vendor-kernel DECON source recovered
+
+The SM-T510-specific kernel repository is publicly available at:
+- https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi
+
+Its default branch is `deprecated/android-4.4-p`. The repository tree contains a dedicated Exynos 7885 display implementation:
+- `drivers/video/fbdev/exynos/dpu_7885/decon_reg.c`
+- `drivers/video/fbdev/exynos/dpu_7885/regs-decon.h`
+- `drivers/video/fbdev/exynos/dpu_7885/decon.h`
+- `arch/arm64/boot/dts/exynos/dtbo/display-lcd_gta3xl_common.dtsi`
+- `arch/arm64/boot/dts/exynos/dtbo/exynos7904-gta3xlwifi_common.dtsi`
+
+Important correction to the preceding warning: the shared Linux `regs-decon7.h` excerpt that labels offset `0x70` as `WINCON8` is not the exact T510 DPU register header and must not be used to interpret the T510 DECON_F block. The T510 vendor header `drivers/video/fbdev/exynos/dpu_7885/regs-decon.h` explicitly defines:
+- `HW_SW_TRIG_CONTROL = 0x0070`
+- `SW_TRIG_EN = (1 << 8)`
+- `HW_SW_TRIG_TIMER_CLEAR = (1 << 3)`
+- `HW_SW_TRIG_TIMER_EN = (1 << 2)`
+- `HW_TRIG_EN = (1 << 0)`
+
+The same header's block map identifies DECON0 at `0x1286_0000` and describes a distinct DECON_F register section. This is consistent with uniLoader's use of a separate `DECON_F_BASE` at `0x14860000`, but the exact SM-T510 device-tree mapping of `decon_f` still needs to be followed through its included SoC DTS before approving a physical-address write.
+
+The T510 panel overlay `display-lcd_gta3xl_common.dtsi` identifies the panel as HX8279D, 1200 × 1920 at 60 Hz, four DSI data lanes, and sets `&decon_f { trig_mode = <1>; }`, explicitly commenting that mode 1 is software trigger and mode 0 is hardware trigger. This directly confirms that the T510 vendor display configuration uses DECON_F software-trigger mode.
+
+The T510 `dpu_7885` register header therefore resolves the earlier semantic ambiguity: offset `0x70` is explicitly named `HW_SW_TRIG_CONTROL` in this exact vendor driver generation, not WINCON8. The previous cross-check against the unrelated shared `regs-decon7.h` map was a false mismatch and is superseded by this exact-device source.
+
+What this proves:
+- The exact T510 vendor kernel has a DPU 7885 DECON implementation and a dedicated DECON_F software-trigger register definition.
+- The T510 panel overlay selects software-trigger mode.
+- The panel resolution and mode match the previously recorded 1200 × 1920 display target.
+
+What it does not yet prove:
+- That the physical DECON_F base on the T510 is exactly `0x14860000` in the active device tree (this must be confirmed from the resolved `decon_f` node and its included SoC DTS).
+- That the uniLoader value `0x1281` is the correct full register value for the T510's active controller state.
+- That clocks and power domains are enabled when the shim runs, or that the write is safe at the HakiOS handoff point.
+
+Engineering decision: the register *meaning* and software-trigger mode are now source-confirmed for the T510. Keep the physical base, register value, and boot-time sequencing as separate validation gates. Do not add a raw MMIO write to HakiOS until those are resolved.
+
+Exact source references:
+- https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/drivers/video/fbdev/exynos/dpu_7885/regs-decon.h
+- https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/arch/arm64/boot/dts/exynos/dtbo/display-lcd_gta3xl_common.dtsi
+- https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/tree/deprecated/android-4.4-p/drivers/video/fbdev/exynos/dpu_7885
