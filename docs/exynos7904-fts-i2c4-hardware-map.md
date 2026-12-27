@@ -122,3 +122,32 @@ GPA0 has eight interrupt pins. Each trigger field is four bits; the Samsung driv
 The board DTS gives GPA0 individual interrupt specifiers and separately declares GIC SPI 16 as the parent for muxed wakeup banks. Samsung's driver maps GPA0 individual lines through its interrupt domain and installs a chained handler. HakiOS still needs a compatible interrupt domain/parent-IRQ implementation before the touchscreen line can be enabled. The vendor irq_type value remains unconverted.
 
 The header now contains pure register-transform helpers for trigger fields, mask/unmask, and W1C acknowledgement. They do not access hardware and are not an installed interrupt handler.
+
+## PERI parent-clock register trace
+
+The Samsung Exynos7885 CMUCAL source resolves the parent path one level
+further. The CMU SFR block is based at `0x12060000`; the PERI bus
+mux, divider and gate are listed at offsets `0x1058`, `0x1874`
+and `0x207c`, respectively. Their physical addresses are therefore:
+
+- PERI bus mux: `0x12061058`
+- PERI bus divider: `0x12061874`
+- PERI bus gate: `0x1206207c`
+
+The separate PERI user-mux SFR block is based at `0x10010000`.
+Its CON0 and CON2 registers are at offsets `0x0100` and `0x0108`,
+giving `0x10010100` and `0x10010108`.
+
+CMUCAL describes the PERI bus user mux parents as `OSCCLK_PERI` and
+`CLKCMU_PERI_BUS`. The bus mux is separately represented by
+`MUX_CLKCMU_PERI_BUS`, with a divider and gate represented by
+`CLKCMU_PERI_BUS`. This confirms that the I2C4 rate path depends on
+both a user mux and the CMU PERI bus clock tree, not just the I2C4 QCH.
+
+Important limitation: the source metadata identifies the SFR addresses,
+clock graph and named control fields, but this map does not yet establish
+the live parent selection, actual oscillator/PLL rate, divider field
+encoding, or a safe programming sequence for HakiOS. Those values must
+come from the matching CMUCAL field definitions and the device's live
+clock state. Do not write these registers based on addresses alone.
+No clock driver or touchscreen hardware support is enabled by this map.
