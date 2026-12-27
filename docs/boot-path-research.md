@@ -61,3 +61,31 @@ No flashing procedure is recommended by this research note.
 - SM-T510 Android device tree: https://github.com/gta3xlwifi-dev/device_samsung_gta3xlwifi
 - SM-T510 kernel source: https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi
 - Exynos 7904 SM-T510/SM-T515 kernel source: https://github.com/samsung-exynos7904-devs/android_kernel_samsung_gta3xl
+## Stronger uniLoader finding: an existing GTA3XL board target
+
+Further inspection of uniLoader's current source found a dedicated Samsung Galaxy Tab A 10.1 (2019) target:
+
+- `board/samsung/board-gta3xl.c`
+- `configs/gta3xl_defconfig`
+- `CONFIG_EXYNOS_7885=y` and `CONFIG_SAMSUNG_GTA3XL=y`
+
+The board implementation names itself `samsung-gta3xl`, registers a simple framebuffer, and uses 1200 × 1920 ARGB8888 at `0xec000000`. Its early initialization writes the Exynos display-controller software-trigger register so the framebuffer can refresh. The board configuration also supplies separate loader, payload, and ramdisk placement settings.
+
+References:
+- https://github.com/ivoszbg/uniLoader/blob/master/board/samsung/board-gta3xl.c
+- https://github.com/ivoszbg/uniLoader/blob/master/configs/gta3xl_defconfig
+- https://github.com/ivoszbg/uniLoader/blob/master/board/Kconfig
+
+This materially improves the research position: the prior statement that uniLoader did not contain a GTA3XL-family board target was too broad. It does contain a `gta3xl` target. The target is identified as Galaxy Tab A 10.1 (2019), and its SoC dependency is Exynos 7885-family support, which is the same platform family used by Exynos 7904.
+
+Important identity caveat: the uniLoader target is named `gta3xl`, whereas this project is `gta3xlwifi` (SM-T510). The existing target is a close family reference, but its source does not by itself prove that it was validated on the Wi-Fi SM-T510 rather than the cellular sibling or another board variant. Its framebuffer address happens to match the T510 Linux device-tree reserved framebuffer at `0xec000000`, and its dimensions match the T510 panel, but those matches still need confirmation against the exact SM-T510 display controller state and boot handoff.
+
+Engineering decision:
+- Reuse the GTA3XL target as a source of implementation patterns for a future T510-specific shim investigation, not as a ready-made flash image or configuration.
+- Compare its DECON trigger register and initialization sequence with the exact SM-T510 device tree and kernel driver before porting anything.
+- Keep the distinction between uniLoader's Linux payload handoff and HakiOS's current EFI/GOP loader interface explicit. A separate adaptation or alternate HakiOS entry path may be required.
+- Do not copy its payload/ramdisk addresses or use its defconfig as a T510 flashing recipe.
+
+## Revised status
+
+uniLoader is no longer merely a generic lead: it has an existing Galaxy Tab A 10.1 (2019) board target with a matching panel resolution and framebuffer reservation address. This is a concrete source-level reference for the T510 display/boot investigation. Actual SM-T510 compatibility, bootloader handoff, and runtime display refresh remain unverified.
