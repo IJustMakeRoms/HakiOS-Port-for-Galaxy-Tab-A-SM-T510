@@ -36,3 +36,22 @@ Do not treat configuration entries as driver implementations. A component should
 4. Port and test display, input, storage, networking, audio, and Mali support individually.
 
 No flashable image is provided by this repository at this stage.
+
+## HakiOS native board package
+
+The initial HakiOS-native package is now present beside the device research:
+
+- `board.dts`: identifies `gta3xlwifi` and leaves all hardware features
+  disabled for a conservative first boot.
+- `soc.dtsi`: records the Exynos 7904 platform window, GICv2 register
+  addresses, eight-core MPIDR table, small-core mask, and SMC PSCI method.
+
+These are source-derived candidate platform values, not a claim that the
+tablet has booted HakiOS. The board file intentionally does not set
+`loader { fb-base = ...; }`: the Linux reserved framebuffer at
+`0xEC000000` is not proof of the address UEFI GOP would report. See
+`docs/uefi-compatibility-audit.md` for the exact matching requirement.
+
+The package still needs validation with the HakiOS board checker and a
+verified boot/firmware handoff before it can be considered boot-ready.
+
