@@ -108,3 +108,21 @@ This makes the proposed display workaround more specific: it is a DECON software
 Porting gate: before adding this write to the T510 board package or any HakiOS loader path, confirm `0x14860070` against the exact SM-T510 vendor device tree and DECON driver, including register access width, required clocks/power domain, and whether the write is safe after Samsung's bootloader handoff. The uniLoader source is a strong implementation reference, not proof that this write is safe or sufficient on SM-T510.
 
 Also confirmed from uniLoader's build integration: `CONFIG_SAMSUNG_GTA3XL` is selected under the `EXYNOS_7885` dependency and linked as `board/samsung/board-gta3xl.o`. Its defconfig enables position-independent code and sets distinct text, payload, and ramdisk addresses. These values are loader build parameters, not verified T510 memory reservations, and must not be copied into the HakiOS board profile.
+
+## DECON register-map warning from Linux cross-check
+
+A shared Exynos7885 Linux DTS confirms a DPU node at `0x14860000` with a `0x10000` DECON register window, plus IDMA windows at `0x148b1000`, `0x148b2000`, and `0x148b3000`. It also associates the DPU with the `pd_dispaud` power domain and frame-start interrupt SPI 114:
+
+- https://github.com/Mollomm1/linux-exynos7885/blob/gta3xl/arch/arm64/boot/dts/exynos/exynos7885.dtsi#L535-L550
+
+However, the Linux `regs-decon7.h` register map defines `WINCON(_win)` as `0x50 + (_win * 4)`. Under that map, offset `0x70` is `WINCON8`, not a named software-trigger register:
+
+- https://github.com/Mollomm1/linux-exynos7885/blob/gta3xl/drivers/gpu/drm/exynos/regs-decon7.h#L48-L55
+
+This creates an important unresolved register-generation mismatch with uniLoader's `include/soc/exynos7885.h`, which labels offset `0x70` `HW_SW_TRIG_CONTROL` and writes `0x1281` there. The Linux file is a shared Exynos7885 reference and may use a different DECON generation/register layout, so it does not prove uniLoader is wrong; equally, the matching base address does not prove the offset has the same meaning on SM-T510.
+
+Engineering decision: do not port the `0x14860070 = 0x1281` write yet. The next required source is the exact SM-T510 vendor DECON/DPU implementation or register header, to establish the DECON generation and confirm the register semantics, access width, and power/clock sequencing. The shared DTS only supports the controller base/window and broad power-domain association; it is not sufficient to approve the write.
+
+## Revised display handoff assessment
+
+Confirmed at shared-SoC-source level: DPU base `0x14860000`, DECON window size `0x10000`, separate IDMA windows, `pd_dispaud`, and frame-start SPI 114. Not confirmed for exact SM-T510 runtime: register map revision, display controller state at handoff, panel/DSI timing, and whether the framebuffer remains scanout-active when HakiOS starts. Keep the framebuffer reuse path as the preferred low-risk investigation; avoid reinitializing DECON until the exact vendor register map is recovered.
