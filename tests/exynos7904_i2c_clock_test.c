@@ -12,7 +12,7 @@ int main(void)
     assert(p.scale == 11u);
     assert(p.actual_khz == 375u);
     assert(p.con_bits == 10u);
-    assert(p.sda_delay_bits == 5u);
+    assert(p.sda_delay_bits == 6u);
 
     /* Low target selects the 512 prescaler. */
     assert(exynos7904_i2c_clock_plan(66000u, 100u, 100u, &p));
