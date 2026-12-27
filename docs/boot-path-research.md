@@ -89,3 +89,22 @@ Engineering decision:
 ## Revised status
 
 uniLoader is no longer merely a generic lead: it has an existing Galaxy Tab A 10.1 (2019) board target with a matching panel resolution and framebuffer reservation address. This is a concrete source-level reference for the T510 display/boot investigation. Actual SM-T510 compatibility, bootloader handoff, and runtime display refresh remain unverified.
+
+## uniLoader GTA3XL display-register cross-check
+
+The uniLoader target's display-controller write resolves to a concrete address:
+
+- `include/soc/exynos7885.h` defines `DECON_F_BASE = 0x14860000`.
+- The same header defines `HW_SW_TRIG_CONTROL = 0x70`.
+- `board/samsung/board-gta3xl.c` writes `0x1281` to `DECON_F_BASE + HW_SW_TRIG_CONTROL`, i.e. register address `0x14860070`.
+- The same board file describes a 1200 × 1920 ARGB8888 simple framebuffer at `0xec000000`.
+
+Reference source:
+- https://github.com/ivoszbg/uniLoader/blob/master/include/soc/exynos7885.h
+- https://github.com/ivoszbg/uniLoader/blob/master/board/samsung/board-gta3xl.c
+
+This makes the proposed display workaround more specific: it is a DECON software-trigger register write, not a generic framebuffer setting. The shared Exynos7885 DTS provides the display/audio CMU region beginning at `0x14800000`, but that alone does not prove the exact T510 DECON register mapping or that the controller is in the same state when HakiOS starts.
+
+Porting gate: before adding this write to the T510 board package or any HakiOS loader path, confirm `0x14860070` against the exact SM-T510 vendor device tree and DECON driver, including register access width, required clocks/power domain, and whether the write is safe after Samsung's bootloader handoff. The uniLoader source is a strong implementation reference, not proof that this write is safe or sufficient on SM-T510.
+
+Also confirmed from uniLoader's build integration: `CONFIG_SAMSUNG_GTA3XL` is selected under the `EXYNOS_7885` dependency and linked as `board/samsung/board-gta3xl.o`. Its defconfig enables position-independent code and sets distinct text, payload, and ramdisk addresses. These values are loader build parameters, not verified T510 memory reservations, and must not be copied into the HakiOS board profile.
