@@ -206,3 +206,34 @@ Exact SM-T510 source references:
 - https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/arch/arm64/boot/dts/exynos/dtbo/display-lcd_gta3xl_common.dtsi
 - https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/drivers/video/fbdev/exynos/dpu_7885/decon_reg.c
 - https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/drivers/video/fbdev/exynos/dpu_7885/regs-decon.h
+
+
+## Exact SM-T510 DECON_F physical mapping confirmed
+
+The SM-T510 vendor kernel's own SoC DTS resolves the display-controller node:
+- File: `arch/arm64/boot/dts/exynos/dtbo/exynos7885.dts`
+- Label/node: `decon_f: decon_f@0x14860000`
+- Compatible: `samsung,exynos7885-decon`
+- Register range: `reg = <0x0 0x14860000 0x10000>`
+- Interrupts: under-run SPI 115, frame-start SPI 114, frame-done SPI 113, extra SPI 112
+- Clock: `GATE_DPU_DECON0`
+- Power domain: `pd_dispaud`
+- TE pinctrl states: `hw_te_on` and `hw_te_off`
+
+The T510 common board overlay includes `display-lcd_gta3xl_common.dtsi`, which sets `&decon_f { trig_mode = <1>; }` and documents mode 1 as software trigger. Together with the exact T510 `dpu_7885/regs-decon.h` definition of `HW_SW_TRIG_CONTROL = 0x70`, the physical register address is now source-confirmed as:
+
+`0x14860000 + 0x70 = 0x14860070`
+
+This resolves the physical-base uncertainty from the previous section. It also confirms the matching DECON clock gate and display/audio power domain that must be considered before any register access.
+
+The source-level match is strong: uniLoader's `DECON_F_BASE` and `HW_SW_TRIG_CONTROL` resolve to the same address, and the exact T510 vendor DTS independently identifies the same DECON_F base and software-trigger mode.
+
+Remaining safety/implementation gate:
+- The T510 kernel's runtime initialisation sequence must still be examined to establish the correct trigger-control value and whether its write is performed only after clock and power-domain activation.
+- Do not assume uniLoader's literal value `0x1281` can be written safely at arbitrary boot time.
+- Do not add an unconditional MMIO write to HakiOS yet. Prefer preserving the bootloader's active display and only applying a narrowly validated refresh action if the screen is known to need it.
+
+Exact source:
+- https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/arch/arm64/boot/dts/exynos/dtbo/exynos7885.dts#L1365-L1385
+- https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/arch/arm64/boot/dts/exynos/dtbo/display-lcd_gta3xl_common.dtsi#L75-L83
+- https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/drivers/video/fbdev/exynos/dpu_7885/regs-decon.h#L194-L209
