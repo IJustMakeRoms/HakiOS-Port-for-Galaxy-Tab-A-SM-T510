@@ -169,3 +169,40 @@ Exact source references:
 - https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/drivers/video/fbdev/exynos/dpu_7885/regs-decon.h
 - https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/arch/arm64/boot/dts/exynos/dtbo/display-lcd_gta3xl_common.dtsi
 - https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/tree/deprecated/android-4.4-p/drivers/video/fbdev/exynos/dpu_7885
+
+
+## Exact SM-T510 DECON_F base and dependencies confirmed
+
+The exact SM-T510 vendor kernel's compiled-source device-tree base file `arch/arm64/boot/dts/exynos/dtbo/exynos7885.dts` defines the `decon_f` node:
+
+- Node: `decon_f@0x14860000`
+- Compatible: `samsung,exynos7885-decon`
+- Register range: `0x14860000`, size `0x10000`
+- Interrupts: under-run SPI 115, frame-start SPI 114, frame-done SPI 113, extra SPI 112
+- Clock: `GATE_DPU_DECON0`
+- Power domain: `pd_dispaud`
+- The panel overlay's `&decon_f` reference resolves to this exact node.
+
+This closes the physical-base question at source level: uniLoader's `DECON_F_BASE = 0x14860000` matches the exact SM-T510 vendor DTS node, and offset `0x70` is inside its declared register window.
+
+The exact T510 vendor implementation also shows how the trigger register is actually manipulated. In `drivers/video/fbdev/exynos/dpu_7885/decon_reg.c`:
+- `decon_reg_configure_trigger()` changes only the `HW_TRIG_EN` bit (mask `HW_TRIG_EN`); software-trigger mode clears that bit.
+- `decon_reg_set_trigger()` returns immediately when `psr_mode == DECON_VIDEO_MODE`.
+- For non-video software-trigger mode, it toggles `SW_TRIG_EN` using a masked write over `HW_TRIG_EN | SW_TRIG_EN`.
+- The driver separately sets hardware-trigger source and skip fields through masked writes.
+
+The SM-T510 panel overlay `display-lcd_gta3xl_common.dtsi` configures `psr_mode = <0>` (video mode) and `trig_mode = <1>` (software trigger). Because the vendor driver's `decon_reg_set_trigger()` explicitly no-ops in video mode, the panel's software-trigger property alone does not establish that a standalone write of uniLoader's full value `0x1281` is equivalent to the vendor driver's normal runtime sequence.
+
+The DTS confirms the clock gate and power domain needed for DECON_F, but not whether they are enabled at the moment a secondary loader receives control. Do not toggle the power domain or clock from HakiOS without understanding the Samsung handoff state and clock-controller ownership.
+
+Engineering decision:
+- Confirmed: exact SM-T510 DECON_F physical base `0x14860000`, size `0x10000`, offset `0x70` register identity, clock gate, power domain, and interrupt assignments.
+- Confirmed: vendor panel uses video mode with software-trigger mode property.
+- Still unverified: whether uniLoader's `0x1281` write is required and safe in the T510 handoff state, and whether HakiOS should write it at all.
+- Keep the framebuffer handoff path as the first choice. Do not add a raw DECON write until the complete uniLoader initialization sequence is compared with the T510 vendor driver's mode-specific sequence and clock/power state.
+
+Exact SM-T510 source references:
+- https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/arch/arm64/boot/dts/exynos/dtbo/exynos7885.dts
+- https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/arch/arm64/boot/dts/exynos/dtbo/display-lcd_gta3xl_common.dtsi
+- https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/drivers/video/fbdev/exynos/dpu_7885/decon_reg.c
+- https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/deprecated/android-4.4-p/drivers/video/fbdev/exynos/dpu_7885/regs-decon.h
