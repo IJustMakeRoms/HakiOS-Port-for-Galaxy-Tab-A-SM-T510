@@ -23,6 +23,9 @@ jobs:
       - name: Prepare pinned Mu-Silicium workspace
         run: bash uefi/prepare_workspace.sh
 
+      - name: Refresh Ubuntu package indexes
+        run: sudo apt-get update
+
       - name: Install upstream UEFI build dependencies
         working-directory: build/uefi-workspace
         run: ./setup_env.sh -p apt
