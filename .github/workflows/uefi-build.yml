@@ -1,0 +1,43 @@
+name: HakiOS SM-T510 UEFI build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Platforms/Samsung/gta3xlwifiPkg/**"
+      - "uefi/**"
+      - ".github/workflows/uefi-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out HakiOS device port
+        uses: actions/checkout@v4
+
+      - name: Prepare pinned Mu-Silicium workspace
+        run: bash uefi/prepare_workspace.sh
+
+      - name: Install upstream UEFI build dependencies
+        working-directory: build/uefi-workspace
+        run: ./setup_env.sh -p apt
+
+      - name: Build SM-T510 UEFI firmware
+        working-directory: build/uefi-workspace
+        run: python3 build_uefi.py -d gta3xlwifi -c
+
+      - name: Upload UEFI build artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hakios-gta3xlwifi-uefi
+          if-no-files-found: warn
+          path: |
+            build/uefi-workspace/Build/**/FV/SILICIUM_UEFI.fd
+            build/uefi-workspace/Mu-gta3xlwifi.bin
+            build/uefi-workspace/Build/**/BuildReport.txt
