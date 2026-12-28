@@ -5,6 +5,7 @@
 
 import logging
 import os
+import subprocess
 import sys
 
 from edk2toolext.environment import shell_environment
@@ -105,6 +106,9 @@ class PlatformBuilder(UefiBuilder, BuildSettingsManager):
         self.env.SetValue("BLD_*_FD_BLOCKS", self.env.GetValue("FD_BLOCKS"), "Default")
         return 0
     def PlatformPreBuild(self):
+        package = os.path.join(CommonPlatform.WorkspaceRoot, "Platforms", "Samsung", "gta3xlwifiPkg", "Acpi")
+        generator = os.path.join(package, "GenerateDsdt.py")
+        subprocess.run([sys.executable, generator], check=True)
         return 0
     def PlatformPostBuild(self):
         return 0
