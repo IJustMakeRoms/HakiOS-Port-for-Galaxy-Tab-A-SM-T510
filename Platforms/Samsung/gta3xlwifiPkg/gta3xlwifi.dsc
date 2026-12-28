@@ -37,4 +37,4 @@
 [Components]
   # Basic firmware framebuffer protocol; preserves bootloader handover where available.
   SiliciumPkg/Drivers/SimpleFbDxe/SimpleFbDxe.inf
-
+  gta3xlwifiPkg/Acpi/DsdtInstallDxe.inf
