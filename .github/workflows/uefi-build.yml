@@ -34,6 +34,13 @@ jobs:
         working-directory: build/uefi-workspace
         run: python3 build_uefi.py -d gta3xlwifi -c
 
+      - name: Validate UEFI firmware-volume structure
+        working-directory: build/uefi-workspace
+        run: |
+          python3 ../../uefi/validate_fv.py \
+            Build/gta3xlwifiPkg/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd \
+            Mu-gta3xlwifi.bin
+
       - name: Upload UEFI build artifacts
         if: always()
         uses: actions/upload-artifact@v4
