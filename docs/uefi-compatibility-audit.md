@@ -75,3 +75,45 @@ address as a guess could cause incorrect board matching.
 Status: source-level loader behavior confirmed; SM-T510 GOP availability and
 reported framebuffer base remain unverified.
 
+
+## Closest existing Samsung tablet UEFI platform found
+
+A repository-tree audit of Project-Silicium/Mu-Silicium at
+`afbb34fc538b63ded6b767e644f800c55313e854` found an important match that
+was missed in the earlier audit:
+
+`Platforms/Samsung/gta3xlltePkg/gta3xllte.dsc` identifies its product as
+**Galaxy Tab A 10.1 (2019)**, sets `SOC_TYPE = 1` (Exynos 7904), and uses
+the shared `S5E7885Pkg.dsc.inc` silicon package. It configures a
+1200×1920, 32-bit simple framebuffer.
+
+Its `MemoryMapLib.c` also lists:
+- Display reservation: `0xEC000000`, size `0x01400000`.
+- PMU: `0x11C80000`.
+- Clock controller: `0x12060000`.
+- GICv2 distributor/interface: `0x12301000` / `0x12302000`.
+- DECON: `0x14860000`.
+
+This is a substantially closer UEFI starting point than the Galaxy M20
+package. The product name and memory-map entries strongly indicate the
+Galaxy Tab A 10.1 (2019) family, but the package is named `gta3xllte`,
+whereas this port targets Wi-Fi `gta3xlwifi` / SM-T510. It is not yet
+proof that the board-specific power, storage, USB, GPIO, or boot-chain
+details are identical.
+
+### Engineering decision
+
+- Reuse candidate: the `gta3xlltePkg` platform structure and shared
+  S5E7904 silicon package as the primary porting base.
+- Do not copy blindly: its memory map, peripheral setup, boot shim,
+  flash layout, or board-specific ACPI tables.
+- Required before creating the SM-T510 platform package: compare the
+  gta3xllte device-tree/hardware assumptions against the SM-T510's own
+  bootloader and vendor DT, especially DRAM layout, UEFI FD placement,
+  stack/heap reservations, PMIC/GPIO wiring, and storage boot path.
+- No SM-T510 UEFI package or firmware image has been built or tested yet.
+
+Primary source files:
+- https://github.com/Project-Silicium/Mu-Silicium/blob/afbb34fc538b63ded6b767e644f800c55313e854/Platforms/Samsung/gta3xlltePkg/gta3xllte.dsc
+- https://github.com/Project-Silicium/Mu-Silicium/blob/afbb34fc538b63ded6b767e644f800c55313e854/Platforms/Samsung/gta3xlltePkg/Library/MemoryMapLib/MemoryMapLib.c
+- https://github.com/Project-Silicium/Mu-Silicium/blob/afbb34fc538b63ded6b767e644f800c55313e854/Platforms/Samsung/gta3xlltePkg/DeviceBuild.py
