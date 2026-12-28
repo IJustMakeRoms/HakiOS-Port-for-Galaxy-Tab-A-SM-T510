@@ -38,4 +38,4 @@ GTA3XLWIFI_MADT MadtTable = {
   }
 };
 
-VOID *ReferenceAcpiTable = (VOID *)&MadtTable;
+VOID *MadtReferenceAcpiTable = (VOID *)&MadtTable;
