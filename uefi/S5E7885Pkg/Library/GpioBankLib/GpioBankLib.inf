@@ -11,3 +11,4 @@
 
 [Packages]
   MdePkg/MdePkg.dec
+  S5E7885Pkg/S5E7885Pkg.dec
