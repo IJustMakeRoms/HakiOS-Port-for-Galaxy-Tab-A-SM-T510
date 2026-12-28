@@ -1,0 +1,10 @@
+# Build-only configuration for SM-T510.
+# The FD placement is inherited from the closest S5E7904 reference and is
+# not validated against a live SM-T510 boot chain. Do not flash the output.
+[uefi_fd]
+base = 0x8F200000
+size = 0x200000
+
+# Produce the raw UEFI FD as a build artifact only.
+[payload]
+type = "raw"
