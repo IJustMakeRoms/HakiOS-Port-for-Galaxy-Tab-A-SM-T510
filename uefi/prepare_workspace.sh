@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.. && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 WORKSPACE="${HAKIOS_UEFI_WORKSPACE:-$ROOT/build/uefi-workspace}"
 MU_URL="https://github.com/Project-Silicium/Mu-Silicium.git"
 MU_COMMIT="afbb34fc538b63ded6b767e644f800c55313e854"
@@ -26,13 +27,10 @@ cp -a "$ROOT/Platforms/Samsung/gta3xlwifiPkg/." "$WORKSPACE/Platforms/Samsung/gt
 mkdir -p "$WORKSPACE/Resources/Configs"
 cp "$ROOT/uefi/Resources/Configs/gta3xlwifi.toml" "$WORKSPACE/Resources/Configs/gta3xlwifi.toml"
 
-echo
-echo "UEFI workspace prepared: $WORKSPACE"
-echo "Next, install the upstream Mu-Silicium build dependencies:"
-echo "  cd \"$WORKSPACE\""
-echo "  ./setup_env.sh -p apt"
-echo
-echo "Then build the SM-T510 UEFI firmware:"
-echo "  python3 build_uefi.py -d gta3xlwifi -c"
-echo
-echo "Build artifacts are experimental. Do NOT flash them to the tablet."
+printf '\nUEFI workspace prepared: %s\n' "$WORKSPACE"
+printf '%s\n' "Next, install the upstream Mu-Silicium build dependencies:"
+printf '  cd "%s"\n' "$WORKSPACE"
+printf '%s\n' "  ./setup_env.sh -p apt"
+printf '\n%s\n' "Then build the SM-T510 UEFI firmware:"
+printf '%s\n' "  python3 build_uefi.py -d gta3xlwifi -c"
+printf '\n%s\n' "Build artifacts are experimental. Do NOT flash them to the tablet."
