@@ -18,4 +18,4 @@ EFI_ACPI_6_6_FIXED_ACPI_DESCRIPTION_TABLE FadtTable = {
   .HypervisorVendorIdentity=0x474E55534D4153
 };
 
-VOID *ReferenceAcpiTable = (VOID *)&FadtTable;
+VOID *FadtReferenceAcpiTable = (VOID *)&FadtTable;
