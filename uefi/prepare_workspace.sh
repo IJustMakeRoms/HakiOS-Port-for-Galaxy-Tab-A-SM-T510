@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.. && pwd)"
 WORKSPACE="${HAKIOS_UEFI_WORKSPACE:-$ROOT/build/uefi-workspace}"
 MU_URL="https://github.com/Project-Silicium/Mu-Silicium.git"
 MU_COMMIT="afbb34fc538b63ded6b767e644f800c55313e854"
