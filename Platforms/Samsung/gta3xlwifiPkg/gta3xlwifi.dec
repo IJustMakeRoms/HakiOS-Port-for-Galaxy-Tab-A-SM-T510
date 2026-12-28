@@ -1,0 +1,5 @@
+[Defines]
+  DEC_SPECIFICATION              = 0x0001001B
+  PACKAGE_NAME                   = gta3xlwifiPkg
+  PACKAGE_GUID                   = 6D9D43C1-8A22-4A71-A790-7A3E5100A510
+  PACKAGE_VERSION                = 1.0
