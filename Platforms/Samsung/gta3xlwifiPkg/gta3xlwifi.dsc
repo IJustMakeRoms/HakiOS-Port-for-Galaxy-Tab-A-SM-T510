@@ -38,6 +38,5 @@
   # Basic firmware framebuffer protocol; preserves bootloader handover where available.
   SiliciumPkg/Drivers/SimpleFbDxe/SimpleFbDxe.inf
 
-  # ACPI table objects and runtime DSDT installer.
-  gta3xlwifiPkg/Acpi/AcpiTables.inf
+  # ACPI tables and runtime DSDT installer.
   gta3xlwifiPkg/Acpi/DsdtInstallDxe.inf
