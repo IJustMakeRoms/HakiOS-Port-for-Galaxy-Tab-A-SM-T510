@@ -12,6 +12,7 @@ typedef enum {
 
 typedef struct {
   HAKIOS_GPIO_CONTROLLER Controller;
+  UINT64                 ControllerBase;
   CONST CHAR8            *Name;
   UINT8                  PinCount;
   UINT16                 RegisterOffset;
