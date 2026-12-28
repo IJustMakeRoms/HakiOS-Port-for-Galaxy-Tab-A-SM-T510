@@ -1,200 +1,60 @@
-#include <Library/GpioBankLib.h>
+/*
+ * HakiOS Exynos 7904 GPIO bank metadata.
+ *
+ * Bank names, controller grouping and register offsets are based on the
+ * SM-T510 vendor device tree and the GPL Samsung Exynos pinctrl driver.
+ * This file contains descriptors only; it does not touch GPIO hardware.
+ */
+#include "GpioBankLib.h"
 
-STATIC
-EFI_GPIO_BANK
-mGpioBanks[] = {
-  //
-  // ALIVE
-  //
-  {
-    .CtrlNum = 0,
-    .Id      = BANK_ID_A,
-    .Number  = 0,
-    .Offset  = 0x40
-  },
-  {
-    .CtrlNum = 0,
-    .Id      = BANK_ID_A,
-    .Number  = 1,
-    .Offset  = 0x60
-  },
-  {
-    .CtrlNum = 0,
-    .Id      = BANK_ID_A,
-    .Number  = 2,
-    .Offset  = 0x80
-  },
-  {
-    .CtrlNum = 0,
-    .Id      = BANK_ID_Q,
-    .Number  = 0,
-    .Offset  = 0xA0
-  },
+STATIC CONST HAKIOS_GPIO_BANK mGpioBanks[] = {
+  /* ALIVE, pinctrl_0, base 0x11CB0000 */
+  { HAKIOS_GPIO_CTRL_ALIVE,  "gpa0", 8, 0x040 },
+  { HAKIOS_GPIO_CTRL_ALIVE,  "gpa1", 8, 0x060 },
+  { HAKIOS_GPIO_CTRL_ALIVE,  "gpa2", 8, 0x080 },
+  { HAKIOS_GPIO_CTRL_ALIVE,  "gpq0", 5, 0x0A0 },
 
-  //
-  // FSYS
-  //
-  {
-    .CtrlNum = 1,
-    .Id      = BANK_ID_F,
-    .Number  = 0,
-    .Offset  = 0x0
-  },
-  {
-    .CtrlNum = 1,
-    .Id      = BANK_ID_F,
-    .Number  = 2,
-    .Offset  = 0x20
-  },
-  {
-    .CtrlNum = 1,
-    .Id      = BANK_ID_F,
-    .Number  = 3,
-    .Offset  = 0x40
-  },
-  {
-    .CtrlNum = 1,
-    .Id      = BANK_ID_F,
-    .Number  = 4,
-    .Offset  = 0x60
-  },
+  /* DISPAUD, pinctrl_1, base 0x148F0000 */
+  { HAKIOS_GPIO_CTRL_DISPAUD, "gpb0", 5, 0x000 },
+  { HAKIOS_GPIO_CTRL_DISPAUD, "gpb1", 4, 0x020 },
+  { HAKIOS_GPIO_CTRL_DISPAUD, "gpb2", 5, 0x040 },
 
-  //
-  // TOP
-  //
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_C,
-    .Number  = 0,
-    .Offset  = 0x1C0
-  },
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_C,
-    .Number  = 1,
-    .Offset  = 0x1E0
-  },
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_C,
-    .Number  = 2,
-    .Offset  = 0x200
-  },
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_G,
-    .Number  = 0,
-    .Offset  = 0x20
-  },
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_G,
-    .Number  = 1,
-    .Offset  = 0x140
-  },
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_G,
-    .Number  = 2,
-    .Offset  = 0x160
-  },
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_G,
-    .Number  = 3,
-    .Offset  = 0x180
-  },
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_G,
-    .Number  = 4,
-    .Offset  = 0x1A0
-  },
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_P,
-    .Number  = 0,
-    .Offset  = 0x0
-  },
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_P,
-    .Number  = 1,
-    .Offset  = 0x40
-  },
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_P,
-    .Number  = 2,
-    .Offset  = 0x60
-  },
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_P,
-    .Number  = 3,
-    .Offset  = 0x80
-  },
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_P,
-    .Number  = 4,
-    .Offset  = 0xA0
-  },
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_P,
-    .Number  = 5,
-    .Offset  = 0xC0
-  },
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_P,
-    .Number  = 6,
-    .Offset  = 0xE0
-  },
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_P,
-    .Number  = 7,
-    .Offset  = 0x100
-  },
-  {
-    .CtrlNum = 2,
-    .Id      = BANK_ID_P,
-    .Number  = 8,
-    .Offset  = 0x120
-  },
+  /* FSYS, pinctrl_2, base 0x13430000 */
+  { HAKIOS_GPIO_CTRL_FSYS, "gpf0", 4, 0x000 },
+  { HAKIOS_GPIO_CTRL_FSYS, "gpf2", 8, 0x020 },
+  { HAKIOS_GPIO_CTRL_FSYS, "gpf3", 6, 0x040 },
+  { HAKIOS_GPIO_CTRL_FSYS, "gpf4", 6, 0x060 },
 
-  //
-  // DISPAUD
-  //
-  {
-    .CtrlNum = 3,
-    .Id      = BANK_ID_B,
-    .Number  = 0,
-    .Offset  = 0x0
-  },
-  {
-    .CtrlNum = 3,
-    .Id      = BANK_ID_B,
-    .Number  = 1,
-    .Offset  = 0x20
-  },
-  {
-    .CtrlNum = 3,
-    .Id      = BANK_ID_B,
-    .Number  = 2,
-    .Offset  = 0x40
-  }
+  /* TOP, pinctrl_3, base 0x139B0000 */
+  { HAKIOS_GPIO_CTRL_TOP, "gpp0", 4, 0x000 },
+  { HAKIOS_GPIO_CTRL_TOP, "gpg0", 3, 0x020 },
+  { HAKIOS_GPIO_CTRL_TOP, "gpp1", 4, 0x040 },
+  { HAKIOS_GPIO_CTRL_TOP, "gpp2", 4, 0x060 },
+  { HAKIOS_GPIO_CTRL_TOP, "gpp3", 3, 0x080 },
+  { HAKIOS_GPIO_CTRL_TOP, "gpp4", 6, 0x0A0 },
+  { HAKIOS_GPIO_CTRL_TOP, "gpp5", 4, 0x0C0 },
+  { HAKIOS_GPIO_CTRL_TOP, "gpp6", 5, 0x0E0 },
+  { HAKIOS_GPIO_CTRL_TOP, "gpp7", 2, 0x100 },
+  { HAKIOS_GPIO_CTRL_TOP, "gpp8", 2, 0x120 },
+  { HAKIOS_GPIO_CTRL_TOP, "gpg1", 8, 0x140 },
+  { HAKIOS_GPIO_CTRL_TOP, "gpg2", 8, 0x160 },
+  { HAKIOS_GPIO_CTRL_TOP, "gpg3", 8, 0x180 },
+  { HAKIOS_GPIO_CTRL_TOP, "gpg4", 2, 0x1A0 },
+  { HAKIOS_GPIO_CTRL_TOP, "gpc0", 4, 0x1C0 },
+  { HAKIOS_GPIO_CTRL_TOP, "gpc1", 8, 0x1E0 },
+  { HAKIOS_GPIO_CTRL_TOP, "gpc2", 8, 0x200 }
 };
 
 VOID
 GetGpioBanks (
-  OUT EFI_GPIO_BANK **Bank,
-  OUT UINT8          *Count)
+  OUT CONST HAKIOS_GPIO_BANK **Bank,
+  OUT UINT8                  *Count
+  )
 {
-  // Pass Data
-  *Bank  = mGpioBanks;
-  *Count = ARRAY_SIZE (mGpioBanks);
-}
+  if (Bank == NULL || Count == NULL) {
+    return;
+  }
 
+  *Bank = mGpioBanks;
+  *Count = (UINT8)(sizeof (mGpioBanks) / sizeof (mGpioBanks[0]));
+}
