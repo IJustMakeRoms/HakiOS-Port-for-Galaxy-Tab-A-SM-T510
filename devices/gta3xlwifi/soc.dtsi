@@ -23,8 +23,11 @@
 		gic-hyp = <0x12304000>;
 		gic-vcpu = <0x12306000>;
 
-		// Logical CPU order from the Exynos 7885-family CPU topology.
-		// CPUs 0-5 are Cortex-A53; CPUs 6-7 are Cortex-A73.
+		// MPIDRs are verified against the vendor Exynos 7885/7904 DTS:
+		// logical CPUs 0-3 = A53 cluster MPIDRs 0x100-0x103;
+		// logical CPUs 4-5 = A53 cluster MPIDRs 0x200-0x201;
+		// logical CPUs 6-7 = A73 cluster MPIDRs 0x000-0x001.
+		// Keep this explicit list: MPIDRs are not a linear 0..7 sequence.
 		cores = <8>;
 		core-shift = <0>;
 		mpidrs = <0x100 0x101 0x102 0x103 0x200 0x201 0x0 0x1>;
