@@ -9,6 +9,9 @@
 [Sources]
   DsdtInstallDxe.c
   DSDTData.h
+  MADT.aslc
+  GTDT.aslc
+  FADT.aslc
 
 [Packages]
   MdePkg/MdePkg.dec
