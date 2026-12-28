@@ -117,3 +117,53 @@ Primary source files:
 - https://github.com/Project-Silicium/Mu-Silicium/blob/afbb34fc538b63ded6b767e644f800c55313e854/Platforms/Samsung/gta3xlltePkg/gta3xllte.dsc
 - https://github.com/Project-Silicium/Mu-Silicium/blob/afbb34fc538b63ded6b767e644f800c55313e854/Platforms/Samsung/gta3xlltePkg/Library/MemoryMapLib/MemoryMapLib.c
 - https://github.com/Project-Silicium/Mu-Silicium/blob/afbb34fc538b63ded6b767e644f800c55313e854/Platforms/Samsung/gta3xlltePkg/DeviceBuild.py
+
+
+## SM-T510 vendor display and board wiring confirmed
+
+The vendor kernel tree at
+`gta3xlwifi-dev/android_kernel_gta3xlwifi`, commit
+`18ac31143afefd3225e46410179091c01ce29d0f`, contains the Wi-Fi
+model's own Exynos 7904 DT overlay:
+`arch/arm64/boot/dts/exynos/dtbo/exynos7904-gta3xlwifi_eur_open_03.dts`.
+It includes `exynos7904-gta3xlwifi_common.dtsi` and the matching
+Wi-Fi GPIO overlay. The common overlay includes
+`display-lcd_gta3xl_common.dtsi`.
+
+That shared display description confirms the SM-T510 panel configuration:
+- Panel: HX8279D.
+- Resolution: 1200 × 1920.
+- Four MIPI-DSI data lanes, video mode, single DSI.
+- DECON framebuffer path uses software trigger.
+- Panel power GPIOs: LDO enable GPG2.6, buck enable GPG2.7,
+  reset GPG1.7.
+- Power-up delays: 10 ms after LDO enable and 15 ms after buck enable.
+- Reset sequence: high 10 ms, low 10 ms, high 10 ms.
+
+The vendor reserved-memory description also confirms the DPU framebuffer
+handover region at `0xEC000000`, size `0x01400000` (20 MiB), with
+compatible `exynos,dpu_fb_handover`.
+
+### What this changes in the port
+
+The LTE UEFI package's 1200×1920 framebuffer geometry and the Wi-Fi
+vendor DT's 1200×1920 HX8279D panel geometry agree. The vendor Wi-Fi
+DT also independently confirms the panel power GPIO identities and
+framebuffer handover reservation. This makes the LTE platform a stronger
+source for the common display/SoC path, while leaving Wi-Fi board-specific
+power, storage, USB and boot configuration to be verified separately.
+
+Do not toggle those GPIOs or reinitialize DSI/DECON from HakiOS yet.
+The vendor DT gives wiring and timing, but safe activation still depends
+on establishing pinctrl ownership, regulator state, clock/power-domain
+state, IOMMU mappings, and whether the bootloader has already initialized
+the display. Preserve the existing framebuffer handover until a replacement
+frame has been submitted and confirmed.
+
+Primary vendor sources:
+- https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/18ac31143afefd3225e46410179091c01ce29d0f/arch/arm64/boot/dts/exynos/dtbo/exynos7904-gta3xlwifi_common.dtsi
+- https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/18ac31143afefd3225e46410179091c01ce29d0f/arch/arm64/boot/dts/exynos/dtbo/display-lcd_gta3xl_common.dtsi
+- https://github.com/gta3xlwifi-dev/android_kernel_gta3xlwifi/blob/18ac31143afefd3225e46410179091c01ce29d0f/arch/arm64/boot/dts/exynos/dtbo/exynos7885-rmem.dtsi
+
+Status: vendor source configuration confirmed. No HakiOS display driver,
+UEFI GOP, or physical display output has been tested.
