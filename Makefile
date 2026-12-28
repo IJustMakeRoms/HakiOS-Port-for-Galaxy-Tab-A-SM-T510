@@ -31,7 +31,7 @@ test: $(addprefix $(BUILD_DIR)/,$(TESTS))
 
 $(BUILD_DIR)/%: tests/%.c
 	@mkdir -p $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I. $< -o $@
+	$(CC) $(CFLAGS) -I. -Idrivers/scsc $< -o $@
 
 clean:
 	rm -rf $(BUILD_DIR)
