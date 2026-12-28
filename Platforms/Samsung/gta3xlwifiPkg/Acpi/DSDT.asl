@@ -1,6 +1,6 @@
 DefinitionBlock ("DSDT.aml", "DSDT", 2, "SAMSUN", "GTA3XLWF", 1)
 {
-    Scope (\\_SB)
+    Scope (\_SB)
     {
         Device (CPU0) { Name (_HID, "ACPI0007") Name (_UID, 0) Method (_STA, 0) { Return (0x0F) } }
         Device (CPU1) { Name (_HID, "ACPI0007") Name (_UID, 1) Method (_STA, 0) { Return (0x0F) } }
