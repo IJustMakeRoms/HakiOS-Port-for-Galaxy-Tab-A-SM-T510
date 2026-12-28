@@ -25,7 +25,7 @@ class CommonPlatform:
         os.path.join(os.path.dirname(__file__), "..", "..", "..")
     ))
     PackagesPath = (
-        "Platforms/Samsung",
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..")),
         "Common/Mu",
         "Common/Mu_OEM_Sample",
         "Mu_Basecore",
