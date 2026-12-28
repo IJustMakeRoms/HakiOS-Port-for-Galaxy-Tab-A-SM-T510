@@ -5,8 +5,8 @@ CFLAGS ?= -std=c11 -Wall -Wextra -Werror -pedantic
 BUILD_DIR ?= build/host-tests
 
 TESTS := \
-	exynos7904_i2c_clock_test \
-	exynos7904_s3c_i2c_test \
+	exynos7904_i2c4_clock_map_test \
+	exynos7904_i2c4_gpio_map_test \
 	exynos7904_fts_fifo_test \
 	exynos7904_fts_input_test \
 	exynos7904_fts_touch_test \
