@@ -1,0 +1,11 @@
+[Defines]
+  DEC_SPECIFICATION              = 0x0001001B
+  PACKAGE_NAME                   = S5E7885Pkg
+  PACKAGE_GUID                   = 7E9C5D2A-9A84-4C62-9D2B-7C9F4A6E5104
+  PACKAGE_VERSION                = 1.0
+
+[Includes]
+  Library/GpioBankLib
+
+[LibraryClasses]
+  GpioBankLib|GpioBankLib.h
