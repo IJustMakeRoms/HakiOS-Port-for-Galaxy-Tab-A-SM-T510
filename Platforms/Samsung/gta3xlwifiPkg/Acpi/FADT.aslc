@@ -1,4 +1,3 @@
-#include <Library/PcdLib.h>
 #include <IndustryStandard/Acpi.h>
 
 EFI_ACPI_6_6_FIXED_ACPI_DESCRIPTION_TABLE FadtTable = {
@@ -7,10 +6,10 @@ EFI_ACPI_6_6_FIXED_ACPI_DESCRIPTION_TABLE FadtTable = {
     .Length=sizeof(EFI_ACPI_6_6_FIXED_ACPI_DESCRIPTION_TABLE),
     .Revision=EFI_ACPI_6_6_FIXED_ACPI_DESCRIPTION_TABLE_REVISION,
     .OemId={'S','A','M','S','U','N'},
-    .OemTableId=FixedPcdGet64(PcdAcpiDefaultOemTableId),
-    .OemRevision=FixedPcdGet32(PcdAcpiDefaultOemRevision),
-    .CreatorId=FixedPcdGet32(PcdAcpiDefaultCreatorId),
-    .CreatorRevision=FixedPcdGet32(PcdAcpiDefaultCreatorRevision)
+    .OemTableId=0x494B414835303154ULL,
+    .OemRevision=1,
+    .CreatorId=0x204B4445,
+    .CreatorRevision=1
   },
   .PreferredPmProfile=EFI_ACPI_6_6_PM_PROFILE_TABLET,
   .Flags=EFI_ACPI_6_6_HW_REDUCED_ACPI|EFI_ACPI_6_6_LOW_POWER_S0_IDLE_CAPABLE,
