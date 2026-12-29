@@ -8,7 +8,7 @@
   BUILD_TARGETS                  = RELEASE|DEBUG
   SKUID_IDENTIFIER               = DEFAULT
   FLASH_DEFINITION               = gta3xlwifiPkg/gta3xlwifi.fdf
-  USE_CUSTOM_DISPLAY_DRIVER      = 0
+  USE_CUSTOM_DISPLAY_DRIVER      = 1
 
   # 0 = S5E7885, 1 = S5E7904.
   SOC_TYPE                       = 1
@@ -36,7 +36,7 @@
 
 [Components]
   # Basic firmware framebuffer protocol; preserves bootloader handover where available.
-  SiliciumPkg/Drivers/SimpleFbDxe/SimpleFbDxe.inf
+  gta3xlwifiPkg/Display/Gta3xlwifiSimpleFbDxe.inf
 
   # ACPI tables and runtime DSDT installer.
   gta3xlwifiPkg/Acpi/DsdtInstallDxe.inf
