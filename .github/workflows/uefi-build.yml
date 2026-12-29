@@ -40,8 +40,8 @@ jobs:
       - name: Validate UEFI firmware-volume structure
         working-directory: build/uefi-workspace
         run: |
-          python3 ../../uefi/validate_fv.py \\
-            Build/gta3xlwifiPkg/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd \\
+          python3 ../../uefi/validate_fv.py \
+            Build/gta3xlwifiPkg/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd \
             Mu-gta3xlwifi.bin
 
       - name: Print EDK2 failure details
