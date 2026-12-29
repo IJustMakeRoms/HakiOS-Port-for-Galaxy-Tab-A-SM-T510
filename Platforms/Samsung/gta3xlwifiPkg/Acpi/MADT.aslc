@@ -1,5 +1,11 @@
-#include <Library/PcdLib.h>
 #include <IndustryStandard/Acpi.h>
+
+#define HAKI_OEM_TABLE_ID  0x494B414835303154ULL
+#define HAKI_OEM_REVISION  1
+#define HAKI_CREATOR_ID    0x204B4445
+#define HAKI_CREATOR_REV   1
+#define GICD_BASE          0x12301000ULL
+#define GICC_BASE          0x12302000ULL
 
 typedef struct {
   EFI_ACPI_6_6_MULTIPLE_APIC_DESCRIPTION_TABLE_HEADER Header;
@@ -8,32 +14,30 @@ typedef struct {
 } GTA3XLWIFI_MADT;
 
 GTA3XLWIFI_MADT MadtTable = {
-  .Header = {
-    .Header = {
-      .Signature = EFI_ACPI_6_6_MULTIPLE_APIC_DESCRIPTION_TABLE_SIGNATURE,
-      .Length = sizeof (GTA3XLWIFI_MADT),
-      .Revision = EFI_ACPI_6_6_MULTIPLE_APIC_DESCRIPTION_TABLE_REVISION,
-      .OemId = {'S','A','M','S','U','N'},
-      .OemTableId = FixedPcdGet64 (PcdAcpiDefaultOemTableId),
-      .OemRevision = FixedPcdGet32 (PcdAcpiDefaultOemRevision),
-      .CreatorId = FixedPcdGet32 (PcdAcpiDefaultCreatorId),
-      .CreatorRevision = FixedPcdGet32 (PcdAcpiDefaultCreatorRevision)
-    }
-  },
+  .Header = { .Header = {
+    .Signature = EFI_ACPI_6_6_MULTIPLE_APIC_DESCRIPTION_TABLE_SIGNATURE,
+    .Length = sizeof (GTA3XLWIFI_MADT),
+    .Revision = EFI_ACPI_6_6_MULTIPLE_APIC_DESCRIPTION_TABLE_REVISION,
+    .OemId = {'S','A','M','S','U','N'},
+    .OemTableId = HAKI_OEM_TABLE_ID,
+    .OemRevision = HAKI_OEM_REVISION,
+    .CreatorId = HAKI_CREATOR_ID,
+    .CreatorRevision = HAKI_CREATOR_REV
+  }},
   .Cpu = {
-    { .Type=EFI_ACPI_6_6_GIC, .Length=sizeof(EFI_ACPI_6_6_GIC_STRUCTURE), .PhysicalBaseAddress=FixedPcdGet64(PcdGicInterruptInterfaceBase), .GICV=FixedPcdGet64(PcdGicInterruptInterfaceBase)+0x4000, .GICH=FixedPcdGet64(PcdGicInterruptInterfaceBase)+0x2000, .Flags=EFI_ACPI_6_6_GIC_ENABLED, .MPIDR=0x100, .PerformanceInterruptGsiv=128, .VGICMaintenanceInterrupt=25, .CPUInterfaceNumber=4, .AcpiProcessorUid=0, .ProcessorPowerEfficiencyClass=0 },
-    { .Type=EFI_ACPI_6_6_GIC, .Length=sizeof(EFI_ACPI_6_6_GIC_STRUCTURE), .PhysicalBaseAddress=FixedPcdGet64(PcdGicInterruptInterfaceBase), .GICV=FixedPcdGet64(PcdGicInterruptInterfaceBase)+0x4000, .GICH=FixedPcdGet64(PcdGicInterruptInterfaceBase)+0x2000, .Flags=EFI_ACPI_6_6_GIC_ENABLED, .MPIDR=0x101, .PerformanceInterruptGsiv=129, .VGICMaintenanceInterrupt=25, .CPUInterfaceNumber=5, .AcpiProcessorUid=1, .ProcessorPowerEfficiencyClass=0 },
-    { .Type=EFI_ACPI_6_6_GIC, .Length=sizeof(EFI_ACPI_6_6_GIC_STRUCTURE), .PhysicalBaseAddress=FixedPcdGet64(PcdGicInterruptInterfaceBase), .GICV=FixedPcdGet64(PcdGicInterruptInterfaceBase)+0x4000, .GICH=FixedPcdGet64(PcdGicInterruptInterfaceBase)+0x2000, .Flags=EFI_ACPI_6_6_GIC_ENABLED, .MPIDR=0x102, .PerformanceInterruptGsiv=130, .VGICMaintenanceInterrupt=25, .CPUInterfaceNumber=6, .AcpiProcessorUid=2, .ProcessorPowerEfficiencyClass=0 },
-    { .Type=EFI_ACPI_6_6_GIC, .Length=sizeof(EFI_ACPI_6_6_GIC_STRUCTURE), .PhysicalBaseAddress=FixedPcdGet64(PcdGicInterruptInterfaceBase), .GICV=FixedPcdGet64(PcdGicInterruptInterfaceBase)+0x4000, .GICH=FixedPcdGet64(PcdGicInterruptInterfaceBase)+0x2000, .Flags=EFI_ACPI_6_6_GIC_ENABLED, .MPIDR=0x103, .PerformanceInterruptGsiv=131, .VGICMaintenanceInterrupt=25, .CPUInterfaceNumber=7, .AcpiProcessorUid=3, .ProcessorPowerEfficiencyClass=0 },
-    { .Type=EFI_ACPI_6_6_GIC, .Length=sizeof(EFI_ACPI_6_6_GIC_STRUCTURE), .PhysicalBaseAddress=FixedPcdGet64(PcdGicInterruptInterfaceBase), .GICV=FixedPcdGet64(PcdGicInterruptInterfaceBase)+0x4000, .GICH=FixedPcdGet64(PcdGicInterruptInterfaceBase)+0x2000, .Flags=EFI_ACPI_6_6_GIC_ENABLED, .MPIDR=0x200, .PerformanceInterruptGsiv=250, .VGICMaintenanceInterrupt=25, .CPUInterfaceNumber=2, .AcpiProcessorUid=4, .ProcessorPowerEfficiencyClass=0 },
-    { .Type=EFI_ACPI_6_6_GIC, .Length=sizeof(EFI_ACPI_6_6_GIC_STRUCTURE), .PhysicalBaseAddress=FixedPcdGet64(PcdGicInterruptInterfaceBase), .GICV=FixedPcdGet64(PcdGicInterruptInterfaceBase)+0x4000, .GICH=FixedPcdGet64(PcdGicInterruptInterfaceBase)+0x2000, .Flags=EFI_ACPI_6_6_GIC_ENABLED, .MPIDR=0x201, .PerformanceInterruptGsiv=251, .VGICMaintenanceInterrupt=25, .CPUInterfaceNumber=3, .AcpiProcessorUid=5, .ProcessorPowerEfficiencyClass=0 },
-    { .Type=EFI_ACPI_6_6_GIC, .Length=sizeof(EFI_ACPI_6_6_GIC_STRUCTURE), .PhysicalBaseAddress=FixedPcdGet64(PcdGicInterruptInterfaceBase), .GICV=FixedPcdGet64(PcdGicInterruptInterfaceBase)+0x4000, .GICH=FixedPcdGet64(PcdGicInterruptInterfaceBase)+0x2000, .Flags=EFI_ACPI_6_6_GIC_ENABLED, .MPIDR=0x000, .PerformanceInterruptGsiv=114, .VGICMaintenanceInterrupt=25, .CPUInterfaceNumber=0, .AcpiProcessorUid=6, .ProcessorPowerEfficiencyClass=1 },
-    { .Type=EFI_ACPI_6_6_GIC, .Length=sizeof(EFI_ACPI_6_6_GIC_STRUCTURE), .PhysicalBaseAddress=FixedPcdGet64(PcdGicInterruptInterfaceBase), .GICV=FixedPcdGet64(PcdGicInterruptInterfaceBase)+0x4000, .GICH=FixedPcdGet64(PcdGicInterruptInterfaceBase)+0x2000, .Flags=EFI_ACPI_6_6_GIC_ENABLED, .MPIDR=0x001, .PerformanceInterruptGsiv=115, .VGICMaintenanceInterrupt=25, .CPUInterfaceNumber=1, .AcpiProcessorUid=7, .ProcessorPowerEfficiencyClass=1 }
+    { .Type=EFI_ACPI_6_6_GIC, .Length=sizeof(EFI_ACPI_6_6_GIC_STRUCTURE), .PhysicalBaseAddress=GICC_BASE, .GICV=GICC_BASE+0x4000, .GICH=GICC_BASE+0x2000, .Flags=EFI_ACPI_6_6_GIC_ENABLED, .MPIDR=0x100, .PerformanceInterruptGsiv=128, .VGICMaintenanceInterrupt=25, .CPUInterfaceNumber=4, .AcpiProcessorUid=0 },
+    { .Type=EFI_ACPI_6_6_GIC, .Length=sizeof(EFI_ACPI_6_6_GIC_STRUCTURE), .PhysicalBaseAddress=GICC_BASE, .GICV=GICC_BASE+0x4000, .GICH=GICC_BASE+0x2000, .Flags=EFI_ACPI_6_6_GIC_ENABLED, .MPIDR=0x101, .PerformanceInterruptGsiv=129, .VGICMaintenanceInterrupt=25, .CPUInterfaceNumber=5, .AcpiProcessorUid=1 },
+    { .Type=EFI_ACPI_6_6_GIC, .Length=sizeof(EFI_ACPI_6_6_GIC_STRUCTURE), .PhysicalBaseAddress=GICC_BASE, .GICV=GICC_BASE+0x4000, .GICH=GICC_BASE+0x2000, .Flags=EFI_ACPI_6_6_GIC_ENABLED, .MPIDR=0x102, .PerformanceInterruptGsiv=130, .VGICMaintenanceInterrupt=25, .CPUInterfaceNumber=6, .AcpiProcessorUid=2 },
+    { .Type=EFI_ACPI_6_6_GIC, .Length=sizeof(EFI_ACPI_6_6_GIC_STRUCTURE), .PhysicalBaseAddress=GICC_BASE, .GICV=GICC_BASE+0x4000, .GICH=GICC_BASE+0x2000, .Flags=EFI_ACPI_6_6_GIC_ENABLED, .MPIDR=0x103, .PerformanceInterruptGsiv=131, .VGICMaintenanceInterrupt=25, .CPUInterfaceNumber=7, .AcpiProcessorUid=3 },
+    { .Type=EFI_ACPI_6_6_GIC, .Length=sizeof(EFI_ACPI_6_6_GIC_STRUCTURE), .PhysicalBaseAddress=GICC_BASE, .GICV=GICC_BASE+0x4000, .GICH=GICC_BASE+0x2000, .Flags=EFI_ACPI_6_6_GIC_ENABLED, .MPIDR=0x200, .PerformanceInterruptGsiv=250, .VGICMaintenanceInterrupt=25, .CPUInterfaceNumber=2, .AcpiProcessorUid=4 },
+    { .Type=EFI_ACPI_6_6_GIC, .Length=sizeof(EFI_ACPI_6_6_GIC_STRUCTURE), .PhysicalBaseAddress=GICC_BASE, .GICV=GICC_BASE+0x4000, .GICH=GICC_BASE+0x2000, .Flags=EFI_ACPI_6_6_GIC_ENABLED, .MPIDR=0x201, .PerformanceInterruptGsiv=251, .VGICMaintenanceInterrupt=25, .CPUInterfaceNumber=3, .AcpiProcessorUid=5 },
+    { .Type=EFI_ACPI_6_6_GIC, .Length=sizeof(EFI_ACPI_6_6_GIC_STRUCTURE), .PhysicalBaseAddress=GICC_BASE, .GICV=GICC_BASE+0x4000, .GICH=GICC_BASE+0x2000, .Flags=EFI_ACPI_6_6_GIC_ENABLED, .MPIDR=0x000, .PerformanceInterruptGsiv=114, .VGICMaintenanceInterrupt=25, .CPUInterfaceNumber=0, .AcpiProcessorUid=6, .ProcessorPowerEfficiencyClass=1 },
+    { .Type=EFI_ACPI_6_6_GIC, .Length=sizeof(EFI_ACPI_6_6_GIC_STRUCTURE), .PhysicalBaseAddress=GICC_BASE, .GICV=GICC_BASE+0x4000, .GICH=GICC_BASE+0x2000, .Flags=EFI_ACPI_6_6_GIC_ENABLED, .MPIDR=0x001, .PerformanceInterruptGsiv=115, .VGICMaintenanceInterrupt=25, .CPUInterfaceNumber=1, .AcpiProcessorUid=7, .ProcessorPowerEfficiencyClass=1 }
   },
   .Distributor = {
     .Type=EFI_ACPI_6_6_GICD,
     .Length=sizeof(EFI_ACPI_6_6_GIC_DISTRIBUTOR_STRUCTURE),
-    .PhysicalBaseAddress=FixedPcdGet64(PcdGicDistributorBase),
+    .PhysicalBaseAddress=GICD_BASE,
     .GicVersion=EFI_ACPI_6_6_GIC_V2
   }
 };
