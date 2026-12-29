@@ -1,4 +1,3 @@
-#include <Library/PcdLib.h>
 #include <IndustryStandard/Acpi.h>
 
 EFI_ACPI_6_6_GENERIC_TIMER_DESCRIPTION_TABLE GtdtTable = {
@@ -7,20 +6,20 @@ EFI_ACPI_6_6_GENERIC_TIMER_DESCRIPTION_TABLE GtdtTable = {
     .Length=sizeof(EFI_ACPI_6_6_GENERIC_TIMER_DESCRIPTION_TABLE),
     .Revision=EFI_ACPI_6_6_GENERIC_TIMER_DESCRIPTION_TABLE_REVISION,
     .OemId={'S','A','M','S','U','N'},
-    .OemTableId=FixedPcdGet64(PcdAcpiDefaultOemTableId),
-    .OemRevision=FixedPcdGet32(PcdAcpiDefaultOemRevision),
-    .CreatorId=FixedPcdGet32(PcdAcpiDefaultCreatorId),
-    .CreatorRevision=FixedPcdGet32(PcdAcpiDefaultCreatorRevision)
+    .OemTableId=0x494B414835303154ULL,
+    .OemRevision=1,
+    .CreatorId=0x204B4445,
+    .CreatorRevision=1
   },
   .CntControlBasePhysicalAddress=MAX_UINT64,
   .CntReadBasePhysicalAddress=MAX_UINT64,
-  .SecurePL1TimerGSIV=FixedPcdGet32(PcdArmArchTimerSecIntrNum),
+  .SecurePL1TimerGSIV=29,
   .SecurePL1TimerFlags=EFI_ACPI_6_6_GTDT_TIMER_FLAG_TIMER_INTERRUPT_POLARITY|EFI_ACPI_6_6_GTDT_TIMER_FLAG_ALWAYS_ON_CAPABILITY,
-  .NonSecurePL1TimerGSIV=FixedPcdGet32(PcdArmArchTimerIntrNum),
+  .NonSecurePL1TimerGSIV=30,
   .NonSecurePL1TimerFlags=EFI_ACPI_6_6_GTDT_TIMER_FLAG_TIMER_INTERRUPT_POLARITY|EFI_ACPI_6_6_GTDT_TIMER_FLAG_ALWAYS_ON_CAPABILITY,
-  .VirtualTimerGSIV=FixedPcdGet32(PcdArmArchTimerVirtIntrNum),
+  .VirtualTimerGSIV=27,
   .VirtualTimerFlags=EFI_ACPI_6_6_GTDT_TIMER_FLAG_TIMER_INTERRUPT_POLARITY|EFI_ACPI_6_6_GTDT_TIMER_FLAG_ALWAYS_ON_CAPABILITY,
-  .NonSecurePL2TimerGSIV=FixedPcdGet32(PcdArmArchTimerHypIntrNum),
+  .NonSecurePL2TimerGSIV=26,
   .NonSecurePL2TimerFlags=EFI_ACPI_6_6_GTDT_TIMER_FLAG_TIMER_INTERRUPT_POLARITY|EFI_ACPI_6_6_GTDT_TIMER_FLAG_ALWAYS_ON_CAPABILITY
 };
 
