@@ -72,7 +72,7 @@ hakios_mx140_fw_build_path(const char *base, const char *variant,
         return false;
     while (base[base_len] != '\0') {
         const unsigned char c = (unsigned char)base[base_len];
-        if (c < 0x20u || c == 0x7fu || c == '\\\\') return false;
+        if (c < 0x20u || c == 0x7fu || c == '\\') return false;
         ++base_len;
     }
     while (variant[variant_len] != '\0') ++variant_len;
