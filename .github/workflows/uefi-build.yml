@@ -44,6 +44,15 @@ jobs:
             Build/gta3xlwifiPkg/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd \\
             Mu-gta3xlwifi.bin
 
+      - name: Print EDK2 failure details
+        if: always()
+        working-directory: build/uefi-workspace
+        run: |
+          echo "===== BUILD LOG ====="
+          if [ -f Build/BUILDLOG_gta3xlwifiPkg.txt ]; then tail -n 300 Build/BUILDLOG_gta3xlwifiPkg.txt; else echo "Build log missing"; fi
+          echo "===== OVERRIDE LOG ====="
+          if [ -f Build/gta3xlwifiPkg/RELEASE_CLANGPDB/OVERRIDELOG.TXT ]; then tail -n 150 Build/gta3xlwifiPkg/RELEASE_CLANGPDB/OVERRIDELOG.TXT; else echo "Override log missing"; fi
+
       - name: Upload UEFI build artifacts
         if: always()
         uses: actions/upload-artifact@v4
