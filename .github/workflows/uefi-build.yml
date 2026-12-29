@@ -54,3 +54,5 @@ jobs:
             build/uefi-workspace/Build/**/FV/SILICIUM_UEFI.fd
             build/uefi-workspace/Mu-gta3xlwifi.bin
             build/uefi-workspace/Build/**/BuildReport.txt
+            build/uefi-workspace/Build/BUILDLOG_gta3xlwifiPkg.txt
+            build/uefi-workspace/Build/gta3xlwifiPkg/RELEASE_CLANGPDB/OVERRIDELOG.TXT
