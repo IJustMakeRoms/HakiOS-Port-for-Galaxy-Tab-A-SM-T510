@@ -29,13 +29,13 @@ def main():
     for offset in range(0, len(aml), 12):
         rows.append("  " + ", ".join(f"0x{b:02X}" for b in aml[offset:offset + 12]) + ",")
     HEADER.write_text(
-        "#ifndef GTA3XLWIFI_DSDT_DATA_H\\n"
-        "#define GTA3XLWIFI_DSDT_DATA_H\\n"
-        "#include <Uefi.h>\\n"
-        "STATIC CONST UINT8 mGta3xlwifiDsdt[] = {\\n"
-        + "\\n".join(rows)
-        + "\\n};\\n"
-        "#endif\\n",
+        "#ifndef GTA3XLWIFI_DSDT_DATA_H\n"
+        "#define GTA3XLWIFI_DSDT_DATA_H\n"
+        "#include <Uefi.h>\n"
+        "STATIC CONST UINT8 mGta3xlwifiDsdt[] = {\n"
+        + "\n".join(rows)
+        + "\n};\n"
+        "#endif\n",
         encoding="ascii",
     )
     print(f"Generated {HEADER} ({len(aml)} bytes)")
