@@ -37,6 +37,7 @@ READ_LOCK_STATUS  = TRUE
   INF SiliciumPkg/Drivers/SmBiosTableDxe/SmBiosTableDxe.inf
   INF MdeModulePkg/Universal/Acpi/AcpiTableDxe/AcpiTableDxe.inf
   INF MdeModulePkg/Universal/Acpi/AcpiPlatformDxe/AcpiPlatformDxe.inf
+  INF gta3xlwifiPkg/Display/Gta3xlwifiSimpleFbDxe.inf
   INF gta3xlwifiPkg/Acpi/DsdtInstallDxe.inf
 
   INF SamsungPkg/Drivers/HypLoaderDxe/HypLoaderDxe.inf
