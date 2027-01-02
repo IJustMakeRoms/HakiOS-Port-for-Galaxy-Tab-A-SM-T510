@@ -22,6 +22,7 @@ TESTS := \
 	exynos7904_mif_protocol_test \
 	exynos7904_mx140_fw_test \
 	exynos7904_scsc_mif_probe_test \
+	hakios_adb_reboot_policy_test \
 	hakios_boot_recovery_policy_test \
 	hakios_boot_rollback_policy_test
 
